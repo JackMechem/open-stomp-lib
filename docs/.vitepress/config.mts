@@ -116,7 +116,7 @@ const library: DefaultTheme.SidebarItem[] = [
     text: "Reference",
     items: [
       { text: "Feature flags", link: "/library/features" },
-      { text: "Rust API (rustdoc)", link: "https://jackmechem.github.io/open-stomp-lib/api/open_stomp/", target: "_blank" },
+      { text: "Rust API (rustdoc)", link: "https://open-stomp.dev/api/open_stomp/", target: "_blank" },
       { text: "Python API", link: "/library/python-api" },
       { text: "Changelog", link: "/library/changelog" },
     ],
@@ -154,12 +154,13 @@ const protocol: DefaultTheme.SidebarItem[] = [
 export default defineConfig<DefaultTheme.Config & { appVersion: string }>({
   title: "Open Stomp",
   description: "Open tools for the SORAN Dual Stomp Lite: Open Stomp Manager, the open-stomp library and the pedal's protocol.",
-  base: "/open-stomp-lib/",
+  // served at the root of the custom domain set in the repository's Pages settings
+  base: "/",
   cleanUrls: true,
   lastUpdated: true,
   // the re-amp comparison's data is read from tools/pedalsim/reamp_compare
   vite: { server: { fs: { allow: [LIB] } } },
-  head: [["link", { rel: "icon", href: "/open-stomp-lib/logo.png" }]],
+  head: [["link", { rel: "icon", href: "/logo.png" }]],
   themeConfig: {
     // the landing page's download links follow the app's version
     appVersion,
