@@ -167,7 +167,7 @@ impl Preset {
         self.0.volume = v.min(100);
     }
 
-    /// Chain order of the seven non-gate modules.
+    /// Signal-chain order of the eight effect modules, GATE included.
     #[getter]
     fn chain(&self) -> Vec<Module> {
         self.0.chain.iter().filter_map(|i| Module::from_index(*i)).collect()
@@ -176,10 +176,10 @@ impl Preset {
     #[setter]
     fn set_chain(&mut self, chain: Vec<Module>) -> PyResult<()> {
         let ids: Vec<u8> = chain.iter().map(|m| *m as u8).collect();
-        let mut sorted = ids.clone();
-        sorted.sort_unstable();
-        if sorted != [0, 1, 2, 3, 4, 5, 7] {
-            return Err(PyValueError::new_err("chain must order OD_FX, AMP, CAB, MOD, DELAY, REVERB and EQ, each once"));
+        if !open_stomp::records::valid_chain(&ids) {
+            return Err(PyValueError::new_err(
+                "chain must order GATE, OD_FX, AMP, CAB, EQ, MOD, DELAY and REVERB, each once",
+            ));
         }
         self.0.chain.copy_from_slice(&ids);
         Ok(())

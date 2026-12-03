@@ -6,6 +6,19 @@ All notable changes to `open-stomp`. The format follows
 
 ## [Unreleased]
 
+### Added
+- Reorder the signal chain: `host::chain(order)` / `Device::set_chain(order)`, read it with `req::chain()`
+  (SysEx `0x0D`; Python: `midi.host.chain`, `midi.req.chain`, `Device.set_chain`). A live edit the pedal
+  answers with the new order; saving the preset stores it. Moves made on the pedal send a `0x0D`
+  notification, which the engine follows with a read so `DeviceState::live.chain` stays current. Found by
+  probing a pedal (v1.1.1, USB) and checked on its display.
+
+### Changed
+- **Breaking:** `Preset::chain` is now all eight effect modules, GATE included (`[u8; 8]`, record bytes
+  82–89). Byte 82 was taken for a constant, but it is the first chain position, and GATE can be moved.
+  `DEFAULT_CHAIN` changed to match; `records::valid_chain` checks an order. Python `Preset.chain` now
+  includes `Module.GATE`.
+
 ### Removed
 - PyPI publishing (and the TestPyPI dry run). Python wheels and the sdist are still attached to each
   GitHub release.

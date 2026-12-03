@@ -245,7 +245,7 @@ dev.write_settings(s)
 from open_stomp import Module, Preset
 
 p = Preset.from_packed(payload)    # a 0x0B/0x0C SysEx body; ValueError if it isn't one
-p.name, p.index, p.volume, p.chain # chain: list of 7 Modules (GATE is always first, not listed)
+p.name, p.index, p.volume, p.chain # chain: list of 8 Modules, GATE included; dev.set_chain(order) reorders live
 p.module(Module.AMP)               # ModuleState(on=True, model=8, params=[...12 values])
 p.set_module(Module.AMP, on=False, model=3, params=[50, 50, 50])
 p.set_param(Module.AMP, 0, 100)

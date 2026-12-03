@@ -155,8 +155,8 @@ class Engine:
 
 def describe_preset(p: Preset, state: DeviceState) -> str:
     lines = [f"{preset_label(p.index)} {p.name!r}  vol={p.volume}  "
-             f"chain=GATE > {' > '.join(m.label for m in p.chain)}"]
-    for m in [Module.GATE, *p.chain]:
+             f"chain={' > '.join(m.label for m in p.chain)}"]
+    for m in p.chain:
         ms = p.module(m)
         name = state.model_name(m, ms.model)
         defs = m.params(ms.model)

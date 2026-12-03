@@ -183,7 +183,7 @@ macro_rules! req_fns {
         }
     )*};
 }
-req_fns!(version, product, settings, cur_state, drum, looper, tuner, edit_buffer);
+req_fns!(version, product, settings, cur_state, drum, looper, tuner, edit_buffer, chain);
 
 #[pyfunction]
 fn ir_slot<'py>(py: Python<'py>, slot: u8) -> Bound<'py, PyBytes> {
@@ -243,6 +243,15 @@ fn looper_button<'py>(py: Python<'py>, button: u8) -> Bound<'py, PyBytes> {
 #[pyo3(name = "tuner")]
 fn host_tuner<'py>(py: Python<'py>, on: bool) -> Bound<'py, PyBytes> {
     bytes(py, &h::tuner(on))
+}
+
+/// Reorder the live signal chain: all eight effect modules, GATE included, in signal order;
+/// `None` unless each appears exactly once.
+#[pyfunction]
+#[pyo3(name = "chain")]
+fn host_chain<'py>(py: Python<'py>, order: Vec<Module>) -> Option<Bound<'py, PyBytes>> {
+    let ids: Vec<u8> = order.into_iter().map(|m| m as u8).collect();
+    h::chain(&ids).map(|b| bytes(py, &b))
 }
 
 #[pyfunction]
@@ -306,6 +315,7 @@ pub fn register(py: Python<'_>, md: &Bound<'_, PyModule>) -> PyResult<()> {
         wrap_pyfunction!(looper, &req)?,
         wrap_pyfunction!(tuner, &req)?,
         wrap_pyfunction!(edit_buffer, &req)?,
+        wrap_pyfunction!(chain, &req)?,
         wrap_pyfunction!(ir_slot, &req)?,
         wrap_pyfunction!(preset, &req)?,
         wrap_pyfunction!(user_amp, &req)?,
@@ -324,6 +334,7 @@ pub fn register(py: Python<'_>, md: &Bound<'_, PyModule>) -> PyResult<()> {
         wrap_pyfunction!(page, &host)?,
         wrap_pyfunction!(looper_button, &host)?,
         wrap_pyfunction!(host_tuner, &host)?,
+        wrap_pyfunction!(host_chain, &host)?,
         wrap_pyfunction!(preset_name, &host)?,
         wrap_pyfunction!(preset_write, &host)?,
         wrap_pyfunction!(save_preset, &host)?,

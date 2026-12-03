@@ -46,8 +46,7 @@ that correlation; ✓ by constant/structural evidence; ? unknown.
 | 74–77 | 4 | REVERB params | = CC `0x36`–`0x39` ✔ |
 | 78 | 1 | VOL | = CC `0x3A` (80 in every factory preset) ✓ |
 | 79–81 | 3 | 0 | ? (BPM / flags?) |
-| 82 | 1 | 6 | constant ? (chain length − 1?) |
-| 83–89 | 7 | signal-chain order | module indices, e.g. `00 01 02 07 03 04 05` = OD/FX, AMP, CAB, EQ, MOD, DLY, RVB. Varies per preset ✓ |
+| 82–89 | 8 | signal-chain order | module indices incl. GATE (6), e.g. `06 00 01 02 07 03 04 05` = GATE, OD/FX, AMP, CAB, EQ, MOD, DLY, RVB. Varies per preset; same bytes as the live `0x0D` read/write (see [03](03-sysex-protocol.md)) ✔ |
 | 90–93 | 4 | 0 | ? |
 | 94–109 | 16 | name | ASCII, zero padded ✔ |
 

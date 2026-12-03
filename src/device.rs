@@ -234,6 +234,15 @@ impl Device {
         self.send(host::page(m));
     }
 
+    /// Reorder the live preset's signal chain (all eight effect modules, GATE included, as module
+    /// indices). Like other live edits it is lost on a preset change unless saved. Ignored unless
+    /// `order` is a [`valid_chain`](crate::records::valid_chain).
+    pub fn set_chain(&self, order: &[u8]) {
+        if let Some(b) = host::chain(order) {
+            self.write(vec![b]);
+        }
+    }
+
     /// Press a looper button (`host::LOOP_*`).
     pub fn looper_button(&self, button: u8) {
         self.send(host::looper_button(button));

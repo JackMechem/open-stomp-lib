@@ -12,6 +12,7 @@ pub enum Cmd {
     IrSlot = 0x09,
     Preset = 0x0B,
     EditBuffer = 0x0C,
+    Chain = 0x0D,
     IrData = 0x10,
     PresetName = 0x12,
     System = 0x14,
@@ -30,6 +31,7 @@ impl Cmd {
             0x09 => IrSlot,
             0x0B => Preset,
             0x0C => EditBuffer,
+            0x0D => Chain,
             0x10 => IrData,
             0x12 => PresetName,
             0x14 => System,
@@ -48,7 +50,7 @@ impl Cmd {
             0x09 => "user IR slot",
             0x0B => "preset",
             0x0C => "edit buffer",
-            0x0D => "module link",
+            0x0D => "chain order",
             0x10 => "IR data",
             0x12 => "preset name",
             0x14 => "system settings",
@@ -136,6 +138,10 @@ pub mod req {
     pub fn edit_buffer() -> Vec<u8> {
         frame(Cmd::EditBuffer, Dir::Read, &[0; 14])
     }
+    /// The edit buffer's signal-chain order (reply: the 8 module indices, plain bytes).
+    pub fn chain() -> Vec<u8> {
+        frame(Cmd::Chain, Dir::Read, &[])
+    }
     pub fn ir_slot(slot: u8) -> Vec<u8> {
         frame(Cmd::IrSlot, Dir::Read, &[slot])
     }
@@ -220,6 +226,14 @@ pub mod host {
     /// The official app's save sequence: name, record, then select the saved slot.
     pub fn save_preset(source_slot: u8, preset: &Preset) -> Vec<Vec<u8>> {
         vec![preset_name(source_slot, &preset.name), preset_write(preset), program(preset.index)]
+    }
+
+    /// Reorder the edit buffer's signal chain: the eight effect modules (GATE included) as module
+    /// indices in signal order. A live edit like a CC; saving the preset stores it. The pedal answers
+    /// with a reply carrying the order it now uses (not an ack). `None` unless `order` is a
+    /// [`valid_chain`](crate::records::valid_chain).
+    pub fn chain(order: &[u8]) -> Option<Vec<u8>> {
+        crate::records::valid_chain(order).then(|| frame(Cmd::Chain, Dir::Write, order))
     }
 
     pub fn settings_write(s: &Settings) -> Vec<u8> {
@@ -370,6 +384,18 @@ mod tests {
             hex(&host::preset_name(0x44, "4Ooz!")),
             "F0 00 21 7A 70 12 01 44 34 4F 6F 7A 21 00 00 00 00 00 00 00 00 00 00 00 F7"
         );
+    }
+
+    #[test]
+    fn chain_messages_match_pedal() {
+        // sent to the pedal and confirmed on its display (2026-12-03, v1.1.1, USB)
+        assert_eq!(hex(&req::chain()), "F0 00 21 7A 70 0D 00 F7");
+        assert_eq!(
+            hex(&host::chain(&[6, 0, 1, 2, 7, 4, 3, 5]).unwrap()),
+            "F0 00 21 7A 70 0D 01 06 00 01 02 07 04 03 05 F7"
+        );
+        assert_eq!(host::chain(&[6, 0, 1, 2, 7, 3, 4]), None);
+        assert_eq!(host::chain(&[6, 0, 1, 2, 7, 3, 4, 8]), None);
     }
 
     #[test]

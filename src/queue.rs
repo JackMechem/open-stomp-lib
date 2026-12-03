@@ -46,6 +46,8 @@ impl Expect {
         Some(match Msg::parse(bytes) {
             Msg::Short { kind: 0x00, .. } => Expect::Short(0x10),
             Msg::Short { kind, .. } => Expect::Short(kind),
+            // the pedal answers a chain write with the new order instead of an ack
+            Msg::Nep { cmd, dir: 1, .. } if cmd == Cmd::Chain as u8 => Expect::Reply(cmd),
             Msg::Nep { cmd, dir: 1, .. } => Expect::Ack(cmd),
             Msg::Nep { cmd, .. } => Expect::Reply(cmd),
             _ => return None,
@@ -117,9 +119,11 @@ pub fn handshake() -> Vec<Vec<u8>> {
 }
 
 /// Follow-up reads after pedal-side changes that carry no data themselves: a preset saved on the
-/// pedal (re-read it and the edit buffer) and the tuner toggled (read its state).
+/// pedal (re-read it and the edit buffer), the tuner toggled (read its state) and the chain
+/// reordered on the pedal (read the new order).
 pub fn follow_up(msg: &Msg) -> Vec<Vec<u8>> {
     match msg {
+        Msg::Notify { what, .. } if *what == Cmd::Chain as u8 => vec![req::chain()],
         Msg::Notify { what, payload } if *what == Cmd::Preset as u8 => {
             let i = payload.first().copied().unwrap_or(0);
             vec![req::preset(i), req::edit_buffer()]
@@ -162,13 +166,17 @@ impl RequestQueue {
         }
     }
 
-    /// Queue a write (or any message that must keep its place after queued SysEx). Settings are
-    /// rewritten whole on every change, so a queued settings write is replaced by the newer one.
+    /// Queue a write (or any message that must keep its place after queued SysEx). Settings and the
+    /// chain order are rewritten whole on every change, so a queued write of either is replaced by
+    /// the newer one.
     pub fn write(&mut self, bytes: Vec<u8>) {
+        let whole = |b: &[u8]| match Msg::parse(b) {
+            Msg::Nep { cmd, dir: 1, .. } if cmd == Cmd::System as u8 || cmd == Cmd::Chain as u8 => Some(cmd),
+            _ => None,
+        };
         let expect = Expect::of(&bytes);
-        if let Some(Expect::Ack(c)) = expect
-            && c == Cmd::System as u8
-            && let Some(r) = self.queue.iter_mut().find(|r| r.expect == expect)
+        if let Some(c) = whole(&bytes)
+            && let Some(r) = self.queue.iter_mut().find(|r| whole(&r.bytes) == Some(c))
         {
             r.bytes = bytes;
             return;
@@ -305,6 +313,22 @@ mod tests {
     }
 
     #[test]
+    fn chain_writes_wait_for_reply_and_coalesce() {
+        let mut q = RequestQueue::new(Duration::from_secs(1));
+        let a = host::chain(&[6, 0, 1, 2, 7, 4, 3, 5]).unwrap();
+        let b = host::chain(&[6, 0, 1, 2, 7, 3, 5, 4]).unwrap();
+        q.write(a.clone());
+        q.write(b.clone());
+        assert_eq!(q.len(), 1);
+        let r = q.pop().unwrap();
+        assert_eq!((r.bytes(), r.expect()), (&b[..], Some(Expect::Reply(0x0D))));
+        q.sent(r, Instant::now());
+        // the pedal's answer to a chain write (2026-12-03)
+        let reply = [0xF0, 0, 0x21, 0x7A, 0x70, 0x0D, 2, 6, 0, 1, 2, 7, 3, 5, 4, 0xF7];
+        assert!(q.on_message(&Msg::parse(&reply)).unwrap().answered);
+    }
+
+    #[test]
     fn settings_writes_coalesce() {
         let mut q = RequestQueue::new(Duration::from_secs(1));
         q.write(host::program(1));
@@ -329,6 +353,9 @@ mod tests {
         let saved = Msg::Notify { what: 0x0B, payload: vec![7] };
         assert_eq!(follow_up(&saved), vec![req::preset(7), req::edit_buffer()]);
         assert_eq!(follow_up(&Msg::Notify { what: 0x6F, payload: vec![] }), vec![req::tuner()]);
+        // sent by the pedal after each move of a block on its chain screen
+        let moved = Msg::parse(&[0xF0, 0, 0x21, 0x7A, 0x70, 0x7E, 2, 0x0D, 2, 0, 0, 0, 0, 0, 0, 0xF7]);
+        assert_eq!(follow_up(&moved), vec![req::chain()]);
         assert!(follow_up(&Msg::Pc { ch: 0, prog: 1 }).is_empty());
     }
 }

@@ -3,7 +3,7 @@
 
 use crate::catalog::{Module, NOTES, drum_pattern_name};
 use crate::midi::{Cmd, Dir, HOST_CH, Msg, hex};
-use crate::records::{PRESET_COUNT, Preset, Settings, parse_ir_slot, u14};
+use crate::records::{CHAIN_LEN, PRESET_COUNT, Preset, Settings, parse_ir_slot, u14, valid_chain};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Origin {
@@ -177,6 +177,12 @@ fn upload_progress(payload: &[u8]) -> String {
 
 pub fn preset_label(i: u8) -> String {
     format!("P{:02}", i as u16 + 1)
+}
+
+/// `"GATE > OD/FX > AMP > …"` for a chain order.
+pub fn chain_label(chain: &[u8]) -> String {
+    let names: Vec<&str> = chain.iter().map(|i| Module::from_index(*i).map_or("?", |m| m.name())).collect();
+    names.join(" > ")
 }
 
 impl DeviceState {
@@ -458,6 +464,11 @@ impl DeviceState {
                 ev.subject = "Tuner".into();
                 ev.value = "toggled on pedal".into();
             }
+            0x0D => {
+                ev.category = Category::Preset;
+                ev.subject = "Chain".into();
+                ev.value = "reordered on pedal".into();
+            }
             _ => {
                 ev.category = Category::Unknown;
                 ev.subject = format!("Notify 0x{what:02X} ({})", Cmd::label(what));
@@ -505,6 +516,18 @@ impl DeviceState {
                     ev.value = p.name.clone();
                     self.live = p;
                     self.live_known = true;
+                }
+            }
+            Some(Cmd::Chain) if data => {
+                if let Some(order) = payload.get(..CHAIN_LEN).filter(|o| valid_chain(o)) {
+                    let changed = self.live.chain[..] != *order;
+                    self.live.chain.copy_from_slice(order);
+                    ev.value = chain_label(order);
+                    // a reply only matters when it brings a change (a move made on the pedal)
+                    if host_write || changed {
+                        ev.category = Category::Preset;
+                        ev.subject = "Chain order".into();
+                    }
                 }
             }
             Some(Cmd::PresetName) if host_write => {
@@ -634,6 +657,22 @@ impl DeviceState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::midi::host;
+
+    #[test]
+    fn chain_writes_and_replies_update_live() {
+        let mut st = DeviceState::default();
+        let ev = st.apply(&host::chain(&[0, 6, 1, 2, 7, 4, 3, 5]).unwrap(), Origin::Host);
+        assert_eq!(st.live.chain, [0, 6, 1, 2, 7, 4, 3, 5]);
+        assert_eq!((ev.category, ev.value.as_str()), (Category::Preset, "OD/FX > GATE > AMP > CAB > EQ > DELAY > MOD > REVERB"));
+        // the pedal's echo of the same order changes nothing
+        let echo = [0xF0, 0, 0x21, 0x7A, 0x70, 0x0D, 2, 0, 6, 1, 2, 7, 4, 3, 5, 0xF7];
+        assert_eq!(st.apply(&echo, Origin::Pedal).category, Category::Protocol);
+        // read after REVERB was moved ahead of EQ on the pedal (2026-12-03)
+        let moved = [0xF0, 0, 0x21, 0x7A, 0x70, 0x0D, 2, 6, 0, 1, 2, 5, 7, 3, 4, 0xF7];
+        assert_eq!(st.apply(&moved, Origin::Pedal).category, Category::Preset);
+        assert_eq!(st.live.chain, [6, 0, 1, 2, 5, 7, 3, 4]);
+    }
 
     #[test]
     fn tuner_pitch_class_counts_from_a() {

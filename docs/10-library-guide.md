@@ -351,7 +351,7 @@ param-count byte is recomputed (`records::param_count`).
 | `index` | byte 0 (0-based slot; always 0 in the edit buffer, `DeviceState` fixes it up) |
 | `modules[8]: ModuleState { on, model, params[12] }` | heads at 12–19, params per module (indexed by `Module::index()`) |
 | `volume` | 78 |
-| `chain[7]` | 83–89, module indices of the seven non-gate blocks |
+| `chain[8]` | 82–89, module indices of all eight effect blocks in signal order, GATE included (`records::valid_chain`); live reorder with `Device::set_chain` / `host::chain` |
 | `name` | 94–109 |
 
 `Settings` decodes `input_trim`, `eq_bass`, `eq_mid`, `eq_treble`, `wireless`, `loopback` and keeps `raw`.
