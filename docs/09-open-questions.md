@@ -6,8 +6,9 @@ If you find an answer, please open an issue or a pull request that updates this 
 
 ## High value
 
-1. **Preset unknown bytes**: offset 8 (`0x62`), 79–81, 82 (`6`), 90–93. Toggle things in the app that aren't
-   covered yet (chain reordering, tempo/BPM per preset, scenes if any) and diff `0x0C` reads.
+1. **Preset unknown bytes**: offset 8 (`0x62`), 79–81, 90–93. Toggle things in the app that aren't
+   covered yet (tempo/BPM per preset, scenes if any) and diff `0x0C` reads. (Byte 82 is resolved: it's the first
+   chain position, see `0x0D` in [03](03-sysex-protocol.md).)
 2. **Host→pedal CCs not yet captured**: loop mode `0x4A`. (Drum pattern `0x40` and loop levels `0x42`/`0x43` are
    confirmed, see [02](02-midi-cc-reference.md); tuner control is resolved below.)
 3. **Writing the edit buffer** (`0x0C` dir 1): does it exist? The app only uses live CCs and the `0x0B` save.

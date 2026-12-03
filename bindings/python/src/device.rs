@@ -328,6 +328,18 @@ impl Device {
         self.with(|d| d.set_volume(value))
     }
 
+    /// Reorder the live preset's signal chain (all eight effect modules, GATE included). Lost on a
+    /// preset change unless saved.
+    fn set_chain(&self, order: Vec<Module>) -> PyResult<()> {
+        let ids: Vec<u8> = order.into_iter().map(|m| m as u8).collect();
+        if !open_stomp::records::valid_chain(&ids) {
+            return Err(PyValueError::new_err(
+                "chain must order GATE, OD_FX, AMP, CAB, EQ, MOD, DELAY and REVERB, each once",
+            ));
+        }
+        self.with(|d| d.set_chain(&ids))
+    }
+
     /// Make the pedal display jump to a module's page.
     fn show_page(&self, module: Module) -> PyResult<()> {
         self.with(|d| d.show_page(module.into()))

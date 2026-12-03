@@ -32,8 +32,9 @@ pub struct Preset {
     /// Indexed by `Module as usize` for the eight effect modules.
     pub modules: [ModuleState; 8],
     pub volume: u8,
-    /// Chain order of the seven non-gate modules (module indices).
-    pub chain: [u8; 7],
+    /// Signal-chain order of the eight effect modules, GATE included (module indices, see
+    /// [`valid_chain`]). LOOPER and DRUM always follow the chain.
+    pub chain: [u8; CHAIN_LEN],
     pub name: String,
     pub raw: [u8; PRESET_LEN],
 }
@@ -63,7 +64,15 @@ impl Default for Preset {
     }
 }
 
-pub const DEFAULT_CHAIN: [u8; 7] = [0, 1, 2, 7, 3, 4, 5];
+pub const CHAIN_LEN: usize = 8;
+
+/// GATE > OD/FX > AMP > CAB > EQ > MOD > DELAY > REVERB, the order of most factory presets.
+pub const DEFAULT_CHAIN: [u8; CHAIN_LEN] = [6, 0, 1, 2, 7, 3, 4, 5];
+
+/// Whether `chain` orders the eight effect modules (indices 0–7), each exactly once.
+pub fn valid_chain(chain: &[u8]) -> bool {
+    chain.len() == CHAIN_LEN && (0..CHAIN_LEN as u8).all(|m| chain.contains(&m))
+}
 
 impl Preset {
     /// From the packed SysEx body (after `<dir>`).
@@ -83,9 +92,8 @@ impl Preset {
             st.params[..n].copy_from_slice(&raw[first..first + n]);
         }
         p.volume = raw[78];
-        p.chain.copy_from_slice(&raw[83..90]);
-        if p.chain.iter().any(|c| *c > 7) {
-            p.chain = DEFAULT_CHAIN;
+        if valid_chain(&raw[82..90]) {
+            p.chain.copy_from_slice(&raw[82..90]);
         }
         p.name = ascii(&raw[94..110]);
         Some(p)
@@ -108,7 +116,7 @@ impl Preset {
             raw[first..first + n].copy_from_slice(&st.params[..n]);
         }
         raw[78] = self.volume;
-        raw[83..90].copy_from_slice(&self.chain);
+        raw[82..90].copy_from_slice(&self.chain);
         raw[94..110].copy_from_slice(&name_bytes(&self.name));
         raw
     }
@@ -256,7 +264,7 @@ mod tests {
         raw[13] = 0x48; // AMP off, model 8
         raw[33] = 64; // AMP gain
         raw[78] = 80;
-        raw[83..90].copy_from_slice(&DEFAULT_CHAIN);
+        raw[82..90].copy_from_slice(&DEFAULT_CHAIN);
         raw[94..99].copy_from_slice(b"Hello");
         let p = Preset::from_packed(&pack(&raw)).unwrap();
         assert_eq!(p.index, 4);
@@ -287,7 +295,7 @@ mod tests {
         raw[8] = 0x62;
         raw[12] = 0x05; // OD/FX DS1 (3 params)
         raw[25] = 3;
-        raw[83..90].copy_from_slice(&DEFAULT_CHAIN);
+        raw[82..90].copy_from_slice(&DEFAULT_CHAIN);
         let mut p = Preset::from_raw(&raw).unwrap();
         assert_eq!(p.to_raw(), raw);
         p.index = 9;
@@ -299,5 +307,18 @@ mod tests {
         assert_eq!((r[0], r[8], r[12], r[25], r[29]), (9, 0x62, 0x43, 4, 77));
         assert_eq!(&r[94..110], b"Lead ?nicode nam");
         assert_eq!(Preset::from_packed(&p.to_packed()).unwrap().to_raw(), r);
+    }
+
+    #[test]
+    fn chain_includes_gate() {
+        let mut raw = [0u8; PRESET_LEN];
+        // read from the pedal after moving GATE behind OD/FX (2026-12-03)
+        raw[82..90].copy_from_slice(&[0, 6, 1, 2, 7, 4, 3, 5]);
+        let p = Preset::from_raw(&raw).unwrap();
+        assert_eq!(p.chain, [0, 6, 1, 2, 7, 4, 3, 5]);
+        assert_eq!(p.to_raw(), raw);
+        raw[82..90].copy_from_slice(&[6, 0, 1, 2, 7, 3, 4, 4]);
+        assert_eq!(Preset::from_raw(&raw).unwrap().chain, DEFAULT_CHAIN);
+        assert!(valid_chain(&DEFAULT_CHAIN) && !valid_chain(&DEFAULT_CHAIN[1..]));
     }
 }

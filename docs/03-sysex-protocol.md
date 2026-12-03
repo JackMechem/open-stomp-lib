@@ -61,6 +61,7 @@ Seen:
 |---|---|---|---|
 | `0x6F` | tuner opened/closed on pedal | `00 00 00 00 00 00` | reads `0x6F`, writes it back unchanged |
 | `0x19` | tap tempo, BPM knob, drum pattern change, loop recorded | 6 bytes, same layout as the drum record (BPM at bytes 4–5) | nothing (data is inline) |
+| `0x0D` | block moved on the pedal's chain screen (once per move, then CC `0x3B` page) | `00 00 00 00 00 00` | read `70 0D 00` for the new order |
 | `0x0B` | preset saved on the pedal | `<index> 00 00 00 00 00` | reads preset `<index>` (`70 0B 00 <index> 00*13`) |
 
 ## Command table
@@ -70,7 +71,7 @@ Seen:
 | `0x09` | User IR slot info (index, CRC, name) | `70 09 00 <slot>` | `70 09 01 <slot> <packed>` | slot byte + packed | confirmed |
 | `0x0B` | Preset (by index) | `70 0B 00 <idx> 00*13` | `70 0B 01 <packed 126 B>` | packed (whole body) | confirmed |
 | `0x0C` | Current / edit-buffer preset | `70 0C 00 00*14` | ? | packed, same layout as `0x0B` (index field 0) | read confirmed |
-| `0x0D` | Module link / chain *(static)* | | | | not seen |
+| `0x0D` | **Chain order** (live edit buffer) | `70 0D 00` | `70 0D 01 <8 B>` (answered with a dir `02` reply carrying the new order, **not** an ack) | plain: 8 module indices, GATE included (= preset bytes 82–89) | confirmed on pedal 2026-12-03 (v1.1.1, USB); the official app never seen doing it |
 | `0x10` | **User IR data** (upload chunks; read back) | `70 10 00 <packed hdr>` (one chunk per request) | `70 10 01 <packed chunk>` | packed | confirmed |
 | `0x12` | Preset name | | `70 12 01 <slot?> <16 B ASCII>` | **plain** ASCII | confirmed |
 | `0x14` | System settings | `70 14 00` | `70 14 01 <packed 20 B>` | packed | confirmed |
@@ -146,6 +147,25 @@ of the struct.)
 Struct layouts for `0x0B`/`0x0C` (preset), `0x14` (settings), `0x09`, `0x58`, `0x18`, `0x19`, `0x6F` are in
 [04-data-structures.md](04-data-structures.md). Upload procedures for `0x58` (NAM) and `0x10` (IR) are in
 [05-uploads-nam-ir.md](05-uploads-nam-ir.md).
+
+### Chain order (`0x0D`)
+
+Found by probing (2026-12-03, v1.1.1, USB), checked on the pedal's display:
+
+```
+→ F0 00 21 7A 70 0D 00 F7
+← F0 00 21 7A 70 0D 02 06 00 01 02 07 03 04 05 F7    GATE OD/FX AMP CAB EQ MOD DLY RVB
+→ F0 00 21 7A 70 0D 01 06 00 01 02 07 04 03 05 F7    swap MOD and DELAY
+← F0 00 21 7A 70 0D 02 06 00 01 02 07 04 03 05 F7    reply (not an ack) = the new order
+```
+
+* Module numbers are the CC `0x3B` page values (OD/FX 0, AMP 1, CAB 2, MOD 3, DLY 4, RVB 5, GATE 6, EQ 7). LOOPER and
+  DRUM aren't in the chain.
+* It's a live edit: a preset change drops it, `0x0B` save stores it (bytes 82–89 of the record). No auto-save (all 99
+  stored presets read back unchanged after test writes).
+* GATE can be moved too (`00 06 01 …` accepted and shown), though every factory preset has it first.
+* Reordering on the pedal sends the notification `70 7E 02 0D 02 00*6` + CC `0x3B` per move.
+* Static analysis names: `getCurrentPresetLink` (dir 0/1), `getModuleLink` (dir 2), struct `NBA150PLinkStruct`.
 
 ## Captured write sequences
 
