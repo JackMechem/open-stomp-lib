@@ -6,6 +6,8 @@ All notable changes to `open-stomp`. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
 ### Added
 - Reorder the signal chain: `host::chain(order)` / `Device::set_chain(order)`, read it with `req::chain()`
   (SysEx `0x0D`; Python: `midi.host.chain`, `midi.req.chain`, `Device.set_chain`). A live edit the pedal
@@ -231,7 +233,8 @@ app's `device` module.
   end to end through replay, on top of the existing capture-driven tests.
 - Documentation: the full protocol docs (01–09) and a library guide (10).
 
-[Unreleased]: https://github.com/JackMechem/open-stomp-lib/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/JackMechem/open-stomp-lib/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/JackMechem/open-stomp-lib/compare/v0.6.3...v0.7.0
 [0.6.3]: https://github.com/JackMechem/open-stomp-lib/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/JackMechem/open-stomp-lib/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/JackMechem/open-stomp-lib/compare/v0.6.0...v0.6.1
