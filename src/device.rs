@@ -11,7 +11,7 @@
 //! pedal's state, and reset that state on [`Update::Reset`].
 //!
 //! SysEx requests and writes go through a [`RequestQueue`] (one in flight, 1 s reply timeout,
-//! docs/03). Live CCs/PCs ([`Device::send`]) bypass it. The pedal never echoes host messages, so
+//! docs/protocol/sysex.md). Live CCs/PCs ([`Device::send`]) bypass it. The pedal never echoes host messages, so
 //! every message the engine sends is reported as an [`Update::Message`] with
 //! [`Origin::Host`]; applying those keeps a `DeviceState` in step with your own edits.
 //!
@@ -79,7 +79,7 @@ pub enum Command {
     Send(Vec<u8>),
     /// Queue messages to send in order; SysEx writes wait for the pedal's ack.
     Write(Vec<Vec<u8>>),
-    /// Play a capture log (docs/07) back instead of a pedal, at `speed`× its original timing.
+    /// Play a capture log (docs/protocol/capturing.md) back instead of a pedal, at `speed`× its original timing.
     Replay { path: PathBuf, speed: f32 },
     StopReplay,
 }
@@ -262,7 +262,7 @@ impl Device {
 
     /// Import converted NAM data into user AMP `slot` (0–9) the way the official app does: select
     /// the slot's amp model, write the slot-info record (name, factor), then the 2048 floats.
-    /// Converting a `.nam` file into those floats is not implemented yet (docs/05).
+    /// [`import_nam_file`](Device::import_nam_file) converts a `.nam` file into those floats first.
     pub fn import_user_amp(&self, slot: u8, name: &str, data: &[f32], factor: f32) -> Result<(), UploadError> {
         upload::check(slot, data)?;
         if let Some(b) = host::head(Module::Amp, upload::USER_MODEL_BASE + slot, true) {
@@ -340,7 +340,7 @@ impl Device {
     /// Rename user AMP `slot` (0–9) without touching its sound: write only the slot-info record
     /// (the import's first step, factor 1.0 like every import) with the new name, then re-read it.
     /// The official app has no rename; this was confirmed on the pedal (the slot's response is
-    /// unchanged within 0.1 dB, docs/05). Names are cut to 31 characters.
+    /// unchanged within 0.1 dB, docs/protocol/uploads.md). Names are cut to 31 characters.
     pub fn rename_user_amp(&self, slot: u8, name: &str) -> Result<(), UploadError> {
         if slot >= upload::USER_SLOTS {
             return Err(UploadError::Slot(slot));
@@ -350,8 +350,8 @@ impl Device {
     }
 
     /// Import IR data into user IR `slot` (0–9) the way the official app does: show the CAB page,
-    /// select the slot's cab model, write the 2048 floats, then the name. Only slot 0 has been
-    /// captured; other slots are assumed to work the same way.
+    /// select the slot's cab model, write the 2048 floats, then the name. Checked against the official
+    /// app's imports into all ten slots (`captures/logs/02-ir-tests.log`).
     pub fn import_user_ir(&self, slot: u8, name: &str, data: &[f32]) -> Result<(), UploadError> {
         upload::check(slot, data)?;
         self.send(host::page(Module::Cab));

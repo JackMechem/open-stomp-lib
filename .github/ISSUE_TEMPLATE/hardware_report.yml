@@ -5,13 +5,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        Only the Dual Stomp Lite on firmware V1.1.1 has been tested so far. Reports from other pedals and firmware
-        versions help everyone, whether things worked or not.
+        Tested so far: the Dual Stomp Lite (V1.1.1) and the Strich Master Tone (V1.1.0); see the
+        [compatibility page](https://jackmechem.github.io/open-stomp-lib/compatibility). Reports from other pedals and firmware versions help everyone,
+        whether things worked or not.
   - type: input
     id: pedal
     attributes:
       label: Pedal
-      placeholder: "Dual Stomp, Tiny Stomp, …"
+      placeholder: "Dual Stomp, Tiny Stomp, a rebrand, …"
     validations:
       required: true
   - type: input

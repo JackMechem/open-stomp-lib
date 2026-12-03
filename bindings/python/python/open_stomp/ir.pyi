@@ -1,4 +1,4 @@
-"""IR audio files for the pedal's user CAB slots: read, write, resample, convert (docs/05)."""
+"""IR audio files for the pedal's user CAB slots: read, write, resample, convert (docs/nam/index.md)."""
 
 import os
 from collections.abc import Sequence

@@ -1,4 +1,4 @@
-"""User AMP (NAM, SysEx 0x58) and user IR (0x10 + 0x09) upload framing (docs/05)."""
+"""User AMP (NAM, SysEx 0x58) and user IR (0x10 + 0x09) upload framing (docs/protocol/uploads.md)."""
 
 from collections.abc import Sequence
 from typing import Optional, final

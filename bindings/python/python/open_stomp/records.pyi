@@ -1,4 +1,4 @@
-"""Data records carried in SysEx (docs/04)."""
+"""Data records carried in SysEx (docs/protocol/preset.md, docs/protocol/records.md)."""
 
 from typing import Any, Optional, final
 

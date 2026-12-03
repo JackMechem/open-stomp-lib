@@ -14,7 +14,7 @@ Python bindings for the `open-stomp` Rust library. The modules mirror the crate:
 * ``open_stomp.ir``        read/write WAV IRs; convert them for the pedal
 * ``open_stomp.device``    ``Device``: the background connection engine
 
-Guide: https://github.com/JackMechem/open-stomp-lib/blob/main/docs/11-python-guide.md
+Guide: https://jackmechem.github.io/open-stomp-lib/library/python
 """
 
 import sys as _sys

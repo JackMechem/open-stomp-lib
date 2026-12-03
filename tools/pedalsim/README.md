@@ -1,6 +1,6 @@
 # pedalsim: pedal simulator and NAM filter optimiser (research)
 
-The analysis behind `nam::optimise` / `Measure::Optimised` (docs/05, "Optimised conversion"). This is the Python and
+The analysis behind `nam::optimise` / `Measure::Optimised` (docs/nam/index.md, "Optimised conversion"). This is the Python and
 PyTorch prototype; the Rust port in `src/nam/optimise.rs` is tested against it (`golden.py` →
 `tests/data/optim`).
 

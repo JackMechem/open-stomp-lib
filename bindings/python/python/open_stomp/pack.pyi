@@ -1,4 +1,4 @@
-"""8-in-7 packing: 8-bit structs carried as a little-endian 7-bit bitstream (docs/03)."""
+"""8-in-7 packing: 8-bit structs carried as a little-endian 7-bit bitstream (docs/protocol/sysex.md)."""
 
 from ._types import BytesLike
 

@@ -1,4 +1,4 @@
-//! Reader for the capture logs in `captures/logs/` (docs/07):
+//! Reader for the capture logs in `captures/logs/` (docs/protocol/capturing.md):
 //! `<unix ms> <TX|RX> <len> [<endpoint>] <hex…>` and `# MARK <ms> <text>`.
 
 use crate::midi::Assembler;

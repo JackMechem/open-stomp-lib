@@ -1,4 +1,4 @@
-//! Write the designed test IRs used to pin down the official app's IR conversion (docs/09): each
+//! Write the designed test IRs used to pin down the official app's IR conversion (docs/nam/index.md): each
 //! isolates one question (gain rule, resampling, channels, length, format, name).
 //!
 //! ```sh

@@ -1,4 +1,4 @@
-//! NAM model → pedal user AMP data: the official app's converter, reimplemented (docs/05).
+//! NAM model → pedal user AMP data: the official app's converter, reimplemented (docs/nam/index.md).
 //!
 //! The pedal doesn't run the network. It runs *G1 → its own static nonlinearity → G2*, two
 //! 1024-tap FIR filters fitted to the model:
@@ -13,7 +13,7 @@
 //!    reversed, and a factor of 1.0.
 //!
 //! The pedal only runs the first [`PEDAL_TAPS`] (512) taps of each uploaded filter (found by
-//! re-amping, docs/05): the app's extra 512 taps per filter are ignored. [`Measure::App`] keeps the
+//! re-amping, docs/nam/index.md): the app's extra 512 taps per filter are ignored. [`Measure::App`] keeps the
 //! app's layout byte for byte; the other modes upload exactly what the pedal runs ([`upload_data`]).
 //!
 //! Every stage was checked against the vendor code (open-stomp-manager `tools/namconv`). The one
@@ -319,7 +319,7 @@ pub fn excitation() -> Vec<f32> {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Measure {
     /// Exactly as the official app: one 8192-sample run from the model's reset state, DC blocker
-    /// starting from zero. Below ~100 Hz the blocker's start-up transient dominates (docs/05), so
+    /// starting from zero. Below ~100 Hz the blocker's start-up transient dominates (docs/nam/index.md), so
     /// the low bass of the result follows that transient rather than the model.
     App,
     /// The excitation played twice and measured on the second, steady-state period: no transient,
@@ -328,7 +328,7 @@ pub enum Measure {
     Clean,
     /// [`Clean`](Measure::Clean), then G1/G2 fitted with a simulation of the pedal until it
     /// sounds like the model ([`super::optimise`]). About a minute per model (optimised build).
-    /// Closer to the model than the app's conversion on hardware (docs/05); the default for
+    /// Closer to the model than the app's conversion on hardware (docs/nam/index.md); the default for
     /// `Device::import_nam_file`.
     #[default]
     Optimised,

@@ -1,6 +1,6 @@
 name: Docs site
 
-# Builds the documentation site (site/, mdBook) from this repository's docs and Open Stomp Manager's, adds the
+# Builds the documentation site (docs/, VitePress) from this repository's docs and Open Stomp Manager's, adds the
 # rustdoc API reference under /api, and publishes it to GitHub Pages. Needs Settings → Pages → Source:
 # "GitHub Actions". It builds on every push to main here, and every 30 minutes it checks Open Stomp Manager: when that
 # repository's main branch or release tags differ from the ones the live site was built from (manager.ref on the
@@ -24,7 +24,6 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  MDBOOK_VERSION: v0.5.4
 
 jobs:
   check:
@@ -49,7 +48,7 @@ jobs:
     if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
-      # full history and tags, so site/assemble.py can tell whether main is past the last release
+      # full history, for each page's "last updated" date
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
@@ -57,30 +56,35 @@ jobs:
         with:
           repository: JackMechem/open-stomp-manager
           path: open-stomp-manager
-          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
       - name: Install ALSA headers
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev libdbus-1-dev
       - uses: Swatinem/rust-cache@v2
-      - name: Install mdBook
-        run: |
-          mkdir -p "$HOME/.local/bin"
-          curl -sSL "https://github.com/rust-lang/mdBook/releases/download/${MDBOOK_VERSION}/mdbook-${MDBOOK_VERSION}-x86_64-unknown-linux-gnu.tar.gz" \
-            | tar -xz -C "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Assemble the docs of both repositories
-        run: python3 site/assemble.py open-stomp-manager
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: docs/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
       - name: Build the site
-        run: mdbook build site
+        working-directory: docs
+        env:
+          # the Manager section comes from this checkout (see docs/.vitepress/config.mts)
+          OPEN_STOMP_MANAGER: ${{ github.workspace }}/open-stomp-manager
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
       - name: API reference
         run: |
           cargo doc --no-deps -p open-stomp
-          cp -r target/doc site/book/api
+          cp -r target/doc docs/.vitepress/dist/api
       - name: Record which Open Stomp Manager state this is
-        run: echo "${{ needs.check.outputs.ref }}" > site/book/manager.ref
+        run: echo "${{ needs.check.outputs.ref }}" > docs/.vitepress/dist/manager.ref
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site/book
+          path: docs/.vitepress/dist
 
   deploy:
     needs: build

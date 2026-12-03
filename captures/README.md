@@ -1,7 +1,7 @@
 # Capture logs (test vectors)
 
 Traffic between the official Stomp Manager 1.0.2 and a Dual Stomp Lite on firmware V1.1.1, recorded by hooking
-CoreMIDI inside the app ([docs/07](../docs/07-capture-methodology.md)). Copied from the
+CoreMIDI inside the app ([capturing traffic](../docs/protocol/capturing.md)). Copied from the
 [open-stomp-manager](https://github.com/JackMechem/open-stomp-manager) repository, where they were made.
 
 | File | Contents |

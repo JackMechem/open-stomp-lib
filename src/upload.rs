@@ -1,4 +1,4 @@
-//! User AMP (NAM, SysEx `0x58`) and user IR (SysEx `0x10` + `0x09`) uploads (docs/05).
+//! User AMP (NAM, SysEx `0x58`) and user IR (SysEx `0x10` + `0x09`) uploads (docs/protocol/uploads.md).
 //!
 //! Both send a converted model as 2048 little-endian `f32`s (8192 bytes) in chunks of 136
 //! bytes, each a packed SysEx write acknowledged before the next. Every chunk starts with a
@@ -10,7 +10,7 @@
 //!
 //! A user AMP upload is preceded by a 128-byte slot-info record (sub 3) carrying the name and a
 //! gain factor; a user IR upload is followed by a `0x09` name write. Converting a `.nam` or
-//! audio file into the 2048 floats is done by the `nam` and `ir` modules (docs/05).
+//! audio file into the 2048 floats is done by the `nam` and `ir` modules (docs/nam/index.md).
 
 use crate::midi::{Cmd, Dir, frame};
 use crate::pack::{pack, unpack};
@@ -63,7 +63,7 @@ pub fn check(slot: u8, data: &[f32]) -> Result<(), UploadError> {
 
 /// `0x58` sub-commands (unpacked header byte 2).
 pub mod amp_sub {
-    /// With `dir` 0 (read): one chunk of the slot's model data comes back (docs/05).
+    /// With `dir` 0 (read): one chunk of the slot's model data comes back (docs/protocol/uploads.md).
     pub const READ_DATA: u8 = 0;
     pub const DATA: u8 = 1;
     pub const WRITE_INFO: u8 = 3;
@@ -272,7 +272,7 @@ fn read_frames(cmd: Cmd, slot: u8, sub: u8) -> Vec<Vec<u8>> {
 
 /// Read user AMP `slot`'s 2048 floats back from the pedal: 61 requests, each answered by a `dir` 2
 /// reply carrying that chunk (the upload's layout). Feed the replies to a [`Reassembler`]. Not
-/// used by the official app; found by probing (docs/05).
+/// used by the official app; found by probing (docs/protocol/uploads.md).
 pub fn user_amp_read(slot: u8) -> Vec<Vec<u8>> {
     read_frames(Cmd::UserAmp, slot, amp_sub::READ_DATA)
 }
@@ -291,7 +291,7 @@ pub fn user_amp_delete(slot: u8) -> Vec<u8> {
 const IR_NAME_LEN: usize = 32;
 
 /// The `0x09` user IR name write: `<slot> <packed: 01 00 00 00, 32-byte name>`. The first field
-/// was `1` after an upload (meaning unknown, docs/09).
+/// was `1` after an upload (meaning unknown, docs/protocol/open-questions.md).
 pub fn user_ir_name(slot: u8, name: &str) -> Vec<u8> {
     let mut raw = vec![1, 0, 0, 0];
     raw.extend_from_slice(&name_field::<IR_NAME_LEN>(name));

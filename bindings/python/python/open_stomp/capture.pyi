@@ -1,4 +1,4 @@
-"""Capture log reader (docs/07)."""
+"""Capture log reader (docs/protocol/capturing.md)."""
 
 from typing import Literal, Optional, final
 

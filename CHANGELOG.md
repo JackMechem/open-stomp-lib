@@ -6,6 +6,16 @@ All notable changes to `open-stomp`. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Docs:** the documentation site is rebuilt with VitePress. It has a landing page, separate Manager, Library,
+  Protocol and NAM & IR sections, and short, skimmable pages. The numbered `docs/01`…`11` files are replaced by
+  `docs/library/`, `docs/protocol/` and `docs/nam/`. Several protocol facts were corrected against the captures:
+  the startup handshake order, `0x16` Delete IR on the wire, and the CC after an IR name write.
+- The README's quick start waits for the startup sync before sending edits. Sent earlier, they were refused.
+- **Docs:** a compatibility page (tested: Dual Stomp Lite, Strich Master Tone; untested: Dual Stomp, Tiny Stomp) and
+  a compatibility section in the README. The NAM & IR research is one page, with the re-amp comparison's charts
+  inline; the comparison now shows only open-stomp's current conversion against the official app's.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added

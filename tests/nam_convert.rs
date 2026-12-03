@@ -1,4 +1,4 @@
-//! The NAM → pedal converter (docs/05).
+//! The NAM → pedal converter (docs/nam/index.md).
 #![cfg(feature = "nam")]
 
 use open_stomp::nam::{Model, convert, optimise};

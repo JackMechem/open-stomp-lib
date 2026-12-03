@@ -1,4 +1,4 @@
-//! `open_stomp.records`: preset and settings records (docs/04).
+//! `open_stomp.records`: preset and settings records (docs/protocol/preset.md, docs/protocol/records.md).
 
 use open_stomp::records as rec;
 use pyo3::exceptions::{PyIndexError, PyValueError};

@@ -2,7 +2,7 @@
 //!
 //! A pure-Rust port of the parts of [NeuralAmpModelerCore](https://github.com/sdatkinson/NeuralAmpModelerCore)
 //! (MIT) that the pedal's converter needs: WaveNet models, plain or inside a `SlimmableContainer`
-//! (NAM 0.5 "classic" and 0.7 files). The converter (docs/05) runs test signals through the model,
+//! (NAM 0.5 "classic" and 0.7 files). The converter (docs/nam/index.md) runs test signals through the model,
 //! so this must match NeuralAmpModelerCore numerically; `tests/nam_inference.rs` checks it against
 //! the vendor converter's recorded model output where available.
 //!

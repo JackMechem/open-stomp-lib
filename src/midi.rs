@@ -1,4 +1,4 @@
-//! MIDI message parsing, SysEx framing and stream reassembly (docs/02, docs/03).
+//! MIDI message parsing, SysEx framing and stream reassembly (docs/protocol/midi-cc.md, docs/protocol/sysex.md).
 
 pub const MFR: [u8; 3] = [0x00, 0x21, 0x7A];
 pub const UID: u8 = 0x70;
@@ -158,7 +158,7 @@ pub mod req {
     }
 }
 
-/// Host → pedal commands (docs/02 live control, docs/03 writes). Live changes are channel-2
+/// Host → pedal commands (docs/protocol/midi-cc.md live control, docs/protocol/commands.md writes). Live changes are channel-2
 /// CCs/PCs; the pedal does not echo them, so apply them to the local model too.
 pub mod host {
     use super::*;
@@ -379,7 +379,7 @@ mod tests {
         assert_eq!(host::head(Module::Loop, 0, true), None);
         assert_eq!(host::program(84), vec![0xC1, 0x54]);
         assert_eq!(host::page(Module::Gate), vec![0xB1, 0x3B, 0x06]);
-        // captured rename (source slot P69 = 0x44, docs/03)
+        // captured rename (source slot P69 = 0x44, docs/protocol/commands.md)
         assert_eq!(
             hex(&host::preset_name(0x44, "4Ooz!")),
             "F0 00 21 7A 70 12 01 44 34 4F 6F 7A 21 00 00 00 00 00 00 00 00 00 00 00 F7"

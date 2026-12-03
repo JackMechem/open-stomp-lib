@@ -1,7 +1,7 @@
 //! A library for the SORAN Dual Stomp (Lite) guitar multi-effects pedal over USB-MIDI.
 //!
 //! The protocol was reverse engineered from the vendor's *Stomp Manager* app; `docs/` in the
-//! repository describes it in full, and `docs/10-library-guide.md` is the guide to this crate.
+//! repository describes it in full (the Library section, `docs/library/`, is the guide to this crate).
 //! The crate has two layers:
 //!
 //! * **Protocol** (always available, no I/O, no dependencies): [`pack`] (8-in-7 bitstream),

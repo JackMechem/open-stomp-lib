@@ -8,7 +8,7 @@ captures, docs and testing on other hardware are all valuable.
 - **Report a bug or ask a question.** [Open an issue](https://github.com/JackMechem/open-stomp-lib/issues/new/choose).
 - **Test other hardware.** If you own a Dual Stomp, Tiny Stomp, or a pedal on different firmware, tell us what
   works and what doesn't.
-- **Answer an open question.** [docs/09](docs/09-open-questions.md) lists what's still unknown about the
+- **Answer an open question.** [open questions](docs/protocol/open-questions.md) lists what's still unknown about the
   protocol, and how each question could be answered.
 - **Improve the docs.** Fixes to unclear or wrong documentation are always welcome.
 - **Write code.** See [where help is wanted](#where-help-is-wanted) below.
@@ -47,7 +47,7 @@ cargo test
 ### Project layout
 
 ```
-src/              the library; docs/10 has the module map
+src/              the library; docs/library/ is its guide
 bindings/python/  Python bindings (PyO3 + maturin): Rust glue, typed stubs, tests, examples
 examples/         command-line tools: monitor, decode, ports, and NAM/IR conversion checks
 tests/            integration tests driven by capture logs, and NAM inference vs NeuralAmpModelerCore
@@ -128,7 +128,7 @@ Keep pull requests focused: one change per pull request is easier to review than
 - **Preset backup and restore:** a file format and library API for it (`bindings/python/examples/shell.py` has a
   basic `backup` command).
 - **Open protocol questions:** loop mode (CC `0x4A`), tuner control, unknown preset and settings bytes, and
-  whether the edit buffer can be written. See [docs/09](docs/09-open-questions.md).
+  whether the edit buffer can be written. See [open questions](docs/protocol/open-questions.md).
 
 ## Documentation
 
