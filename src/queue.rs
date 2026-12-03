@@ -1,4 +1,4 @@
-//! Request pacing (docs/03): the pedal handles one SysEx request at a time, so requests and
+//! Request pacing (docs/protocol/sysex.md): the pedal handles one SysEx request at a time, so requests and
 //! writes are queued and each waits for its reply or ack before the next is sent, like the
 //! official app. Live CCs/PCs carry no reply and need no queue.
 //!
@@ -106,7 +106,7 @@ pub struct RequestQueue {
     sync_done: usize,
 }
 
-/// The official app's startup reads (docs/03), all read-only. Presets come before the edit
+/// The official app's startup reads (docs/protocol/commands.md), all read-only. Presets come before the edit
 /// buffer so the active preset can be identified by matching the edit buffer against them
 /// (see [`DeviceState`](crate::DeviceState)).
 pub fn handshake() -> Vec<Vec<u8>> {

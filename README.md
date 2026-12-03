@@ -17,8 +17,18 @@ repository also holds the full protocol documentation.
 
 The desktop editor [Open Stomp Manager](https://github.com/JackMechem/open-stomp-manager) is built on it.
 
-> **Compatibility.** Tested on the Dual Stomp Lite, firmware V1.1.1. The Dual Stomp and Tiny Stomp share the
-> firmware family and probably work too. Reports from owners are welcome.
+## Compatibility
+
+| Pedal | Status |
+|---|---|
+| SORAN Dual Stomp Lite | Tested (firmware V1.1.1, USB and Bluetooth) |
+| Strich Master Tone | Tested by [Matt Garman](https://github.com/matt-garman) (firmware V1.1.0, USB and Bluetooth). A rebranded Dual Stomp Lite. |
+| SORAN Dual Stomp | Untested. Should work, except the expression pedal (not supported or tested yet). |
+| SORAN Tiny Stomp | Untested. Expected to be identical to the Dual Stomp Lite. |
+
+Any pedal that shows up as USB `3962:2000` "JME STOMPBOX" is likely the same hardware. Tried the library with another pedal or
+firmware? Please send a [hardware report](https://github.com/JackMechem/open-stomp-lib/issues/new?template=hardware_report.yml).
+More on the [compatibility page](https://jackmechem.github.io/open-stomp-lib/compatibility).
 
 ## Features
 
@@ -74,13 +84,9 @@ use open_stomp::{DeviceState, Module};
 
 let dev = Device::spawn(Config::default()); // finds and connects to the pedal by itself
 
-// Change the live sound (nothing is stored until you save):
-dev.select_preset(4);                        // P05
-dev.set_head(Module::Amp, 8, true);          // AMP on, model 8 (Mar J800)
-dev.set_param(Module::Amp, 0, 100);          // GAIN = 100
-
 // Print everything that happens on the pedal:
 let mut state = DeviceState::default();
+let mut edited = false;
 while let Ok(update) = dev.recv() {
     match update {
         Update::Reset => state = DeviceState::default(),
@@ -88,10 +94,20 @@ while let Ok(update) = dev.recv() {
             let ev = state.apply(&bytes, origin);
             println!("{:8} {} = {}", ev.category.label(), ev.subject, ev.value);
         }
+        // Once the startup sync is done, change the live sound (nothing is stored until you save):
+        Update::Sync { total: 0, .. } if !edited && state.firmware.is_some() => {
+            edited = true;
+            dev.select_preset(4);               // P05
+            dev.set_head(Module::Amp, 8, true); // AMP on, model 8 (Mar J800)
+            dev.set_param(Module::Amp, 0, 100); // GAIN = 100
+        }
         _ => {}
     }
 }
 ```
+
+Commands sent before the pedal is connected are refused, so edits wait for the sync to finish
+([connecting](https://jackmechem.github.io/open-stomp-lib/library/connecting)).
 
 The same in Python:
 
@@ -122,7 +138,7 @@ between them, and each cab slot plays only the first 384 samples of an IR. Every
 open-stomp fits those filters to the original through a measured simulation of the pedal, instead of copying the
 official app's approach. The official app's algorithm is also available, reproduced exactly.
 
-![How far each NAM conversion is from the original model and IR, by frequency](docs/images/nam-reamp-difference.png)
+![How far each NAM conversion is from the original model and IR, by frequency](docs/public/images/nam-reamp-difference.png)
 
 A bass DI re-amped through the pedal, compared with the original model and IR in software (rms error; lower is
 better):
@@ -131,11 +147,10 @@ better):
 |---|---|---|
 | Overall tone (40 Hz–10 kHz) | 9.4 dB | **2.1 dB** |
 | Low end (40–160 Hz) | 3.0 dB | 3.3 dB |
-| Closest to the original | 8% of the recording | **87%** |
+| Closer to the original | 9% of the recording | **91%** |
 
 Cab IRs improve the same way: 2.1–5.2 dB rms from the full IR, against 5.3–16.1 dB for the official upload.
-See the [measurements on hardware](https://jackmechem.github.io/open-stomp-lib/analysis/results.html) and the
-[interactive comparison](https://jackmechem.github.io/open-stomp-lib/analysis/session2.html).
+See the [charts and the full measurements](https://jackmechem.github.io/open-stomp-lib/nam/).
 
 ## Status
 
@@ -150,27 +165,15 @@ Writing bad data to a pedal could corrupt presets. Back them up before trying pr
 
 ## Documentation
 
-The [documentation site](https://jackmechem.github.io/open-stomp-lib/) has everything below, plus install guides,
-the app's docs and the API reference (`cargo doc --open` builds it locally).
-
-**Using the library**
-
-- [Library guide (Rust)](docs/10-library-guide.md): the engine, state, editing, saving, imports, testing
-- [Python guide](docs/11-python-guide.md): the same API from `import open_stomp`
-
-**The protocol**
+Everything is on the [documentation site](https://jackmechem.github.io/open-stomp-lib/) (sources in [`docs/`](docs/)):
 
 | | |
 |---|---|
-| [01 Overview](docs/01-overview.md) | Hardware, USB interfaces, protocol summary |
-| [02 MIDI CC reference](docs/02-midi-cc-reference.md) | Every CC and program change: modules, models, parameters |
-| [03 SysEx protocol](docs/03-sysex-protocol.md) | Framing, command table, handshake, encodings |
-| [04 Data structures](docs/04-data-structures.md) | Preset, settings, slot, looper, drum and tuner records |
-| [05 NAM and IR uploads](docs/05-uploads-nam-ir.md) | Upload transport and both conversions |
-| [06 Rust and Linux guide](docs/06-rust-linux-guide.md) | Talking to the pedal from a shell or your own code |
-| [07 Capture methodology](docs/07-capture-methodology.md) | How the traffic was recorded, and how to record more |
-| [08 Static analysis](docs/08-static-analysis.md) | What the vendor app and firmware revealed |
-| [09 Open questions](docs/09-open-questions.md) | What's still unknown |
+| [Library](https://jackmechem.github.io/open-stomp-lib/library/) | Rust and Python quick starts, guides to the engine, state, edits, presets and imports |
+| [Protocol](https://jackmechem.github.io/open-stomp-lib/protocol/) | Every MIDI CC and SysEx message, the record layouts, and how they were reverse engineered |
+| [NAM and IR research](https://jackmechem.github.io/open-stomp-lib/nam/) | How the pedal plays models and IRs, and the measurements on hardware |
+| [Open Stomp Manager](https://jackmechem.github.io/open-stomp-lib/manager/) | The desktop app built on this library |
+| [API reference](https://jackmechem.github.io/open-stomp-lib/api/open_stomp/) | rustdoc (`cargo doc --open` builds it locally) |
 
 ## Contributing
 

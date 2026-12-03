@@ -1,4 +1,4 @@
-"""Request pacing: one SysEx request in flight (docs/03)."""
+"""Request pacing: one SysEx request in flight (docs/protocol/sysex.md)."""
 
 from typing import Optional, final
 

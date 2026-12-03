@@ -1,4 +1,4 @@
-//! 8-in-7 packing: 8-bit structs carried as a little-endian 7-bit bitstream (docs/03).
+//! 8-in-7 packing: 8-bit structs carried as a little-endian 7-bit bitstream (docs/protocol/sysex.md).
 
 /// 8-bit struct bytes -> 7-bit MIDI bytes (LSB first).
 pub fn pack(data: &[u8]) -> Vec<u8> {
@@ -50,7 +50,7 @@ mod tests {
 
     #[test]
     fn nam_slot_header() {
-        // docs/03: slot 1, sub-command 4 packs to MIDI `00 02 10`
+        // docs/protocol/sysex.md: slot 1, sub-command 4 packs to MIDI `00 02 10`
         assert_eq!(&pack(&[0, 1, 4])[..3], &[0x00, 0x02, 0x10]);
     }
 }

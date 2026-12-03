@@ -35,7 +35,7 @@ Or download a wheel from the repository's [Releases](https://github.com/JackMech
 
 ## Documentation
 
-The **[Python guide](https://github.com/JackMechem/open-stomp-lib/blob/main/docs/11-python-guide.md)** covers the
+The **[Python guide](https://jackmechem.github.io/open-stomp-lib/library/python)** covers the
 engine, state tracking, editing, saving presets and settings, the catalogue, your own MIDI transport, capture replay
 and testing. The [protocol docs](https://github.com/JackMechem/open-stomp-lib/tree/main/docs) describe the pedal
 itself.

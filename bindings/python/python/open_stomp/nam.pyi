@@ -1,4 +1,4 @@
-"""Neural Amp Modeler models: load, run, and convert for the pedal (docs/05)."""
+"""Neural Amp Modeler models: load, run, and convert for the pedal (docs/nam/index.md)."""
 
 import os
 from collections.abc import Sequence

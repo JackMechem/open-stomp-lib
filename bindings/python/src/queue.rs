@@ -56,7 +56,7 @@ pub struct Done {
     answered: bool,
 }
 
-/// Queue of SysEx requests and writes with at most one in flight (docs/03).
+/// Queue of SysEx requests and writes with at most one in flight (docs/protocol/sysex.md).
 ///
 /// Times are seconds since the queue was created (pass `at=None` for "now"), so tests can
 /// drive timeouts without sleeping.
@@ -241,7 +241,7 @@ impl Entry {
     }
 }
 
-/// Parse a whole capture log (docs/07) into complete messages and marks.
+/// Parse a whole capture log (docs/protocol/capturing.md) into complete messages and marks.
 #[pyfunction]
 fn parse(text: &str) -> Vec<Entry> {
     cap::parse(text).into_iter().map(Entry).collect()

@@ -1,4 +1,4 @@
-//! `open_stomp.upload`: user AMP (NAM) and user IR upload framing (docs/05).
+//! `open_stomp.upload`: user AMP (NAM) and user IR upload framing (docs/protocol/uploads.md).
 
 use open_stomp::midi::Cmd;
 use open_stomp::upload as up;

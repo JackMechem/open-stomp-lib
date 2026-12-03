@@ -1,0 +1,294 @@
+/* Open Stomp colours: the Manager's amber accent on its dark greys. */
+
+:root {
+  --vp-c-brand-1: #b8650a;
+  --vp-c-brand-2: #cf7414;
+  --vp-c-brand-3: #e8861e;
+  --vp-c-brand-soft: rgba(255, 174, 66, 0.16);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #ff9f43 10%, #ffae42 45%, #ff5e5b 100%);
+  --vp-home-hero-image-background-image: linear-gradient(135deg, rgba(255, 174, 66, 0.45) 20%, rgba(255, 94, 91, 0.35) 70%);
+  --vp-home-hero-image-filter: blur(56px);
+
+  --vp-font-family-base: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+.dark {
+  --vp-c-brand-1: #ffae42;
+  --vp-c-brand-2: #ffbe66;
+  --vp-c-brand-3: #e8961e;
+  --vp-c-brand-soft: rgba(255, 174, 66, 0.14);
+
+  --vp-c-bg: #0d0f13;
+  --vp-c-bg-alt: #13161c;
+  --vp-c-bg-elv: #191d25;
+  --vp-c-bg-soft: #191d25;
+  --vp-c-divider: #2a303c;
+  --vp-c-gutter: #0d0f13;
+  --vp-c-text-1: #e9ebf1;
+  --vp-c-text-2: #9aa2b2;
+  --vp-c-text-3: #5e6675;
+}
+
+/* the primary buttons: dark text on amber reads better than white */
+:root,
+.dark {
+  --vp-button-brand-text: #1a1206;
+  --vp-button-brand-bg: #ffae42;
+  --vp-button-brand-border: #ffae42;
+  --vp-button-brand-hover-text: #1a1206;
+  --vp-button-brand-hover-bg: #ffbe66;
+  --vp-button-brand-hover-border: #ffbe66;
+  --vp-button-brand-active-text: #1a1206;
+  --vp-button-brand-active-bg: #e8961e;
+  --vp-button-brand-active-border: #e8961e;
+}
+
+/* feature cards: a little lift on hover */
+.VPFeature {
+  transition: border-color 0.2s, transform 0.2s;
+}
+.VPFeature.link:hover {
+  transform: translateY(-2px);
+}
+
+/* compact tables */
+.vp-doc th,
+.vp-doc td {
+  padding: 6px 12px;
+}
+
+/* the logo is the app icon, square with rounded corners */
+.VPNavBarTitle .logo {
+  border-radius: 6px;
+}
+
+/* a wider reading column on big screens: the protocol tables need the room */
+@media (min-width: 1280px) {
+  .VPDoc .container {
+    max-width: 1280px !important;
+  }
+  .VPDoc.has-aside .content-container {
+    max-width: 900px !important;
+  }
+}
+
+/* images with a light and a dark version */
+.dark .light-only,
+html:not(.dark) .dark-only {
+  display: none;
+}
+.graph {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--vp-c-divider);
+}
+
+/* buttons inside a page aren't underlined like links */
+.vp-doc a.VPButton {
+  text-decoration: none;
+}
+
+/* re-amp comparison charts (Reamp.vue): colours follow the theme */
+:root {
+  --rc-new: #2a78d6;
+  --rc-vendor: #eb6834;
+  --rc-old: #1baf7a;
+  --rc-ori: #4a3aa7;
+  --rc-ref: #1b1b1f;
+  --rc-di: #898781;
+  --rc-ink-2: #52514e;
+  --rc-muted: #898781;
+  --rc-grid: #e4e4e9;
+  --rc-axis: #c2c2c4;
+  --rc-surface: var(--vp-c-bg);
+  --rc-surface-2: #f3f3f5;
+  --rc-shade: rgba(137, 135, 129, 0.12);
+  --rc-div-neg: #2a78d6;
+  --rc-div-mid: #f0efec;
+  --rc-div-pos: #e34948;
+  --rc-seq-lo: #f3f2ee;
+  --rc-seq-hi: #104281;
+}
+.dark {
+  --rc-new: #3987e5;
+  --rc-vendor: #ff9f43;
+  --rc-old: #199e70;
+  --rc-ori: #9085e9;
+  --rc-ref: #e9ebf1;
+  --rc-di: #7d8596;
+  --rc-ink-2: #9aa2b2;
+  --rc-muted: #7d8596;
+  --rc-grid: #232833;
+  --rc-axis: #3a4150;
+  --rc-surface-2: #13161c;
+  --rc-shade: rgba(154, 162, 178, 0.08);
+  --rc-div-neg: #3987e5;
+  --rc-div-mid: #262b36;
+  --rc-div-pos: #e66767;
+  --rc-seq-lo: #191d25;
+  --rc-seq-hi: #cde2fb;
+}
+.rc {
+  margin: 12px 0 20px;
+}
+.rc-chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.rc-chart text {
+  fill: var(--rc-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.rc-key {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  vertical-align: middle;
+}
+.rc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+  margin-bottom: 6px;
+}
+.rc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rc-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.rc-tile {
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.rc-tile .k {
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+}
+.rc-tile .pair {
+  display: flex;
+  gap: 16px;
+  margin-top: 4px;
+}
+.rc-tile .v {
+  font-size: 20px;
+  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.rc-tile .who {
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--vp-c-text-2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rc-tile .note {
+  color: var(--vp-c-text-3);
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 8px;
+}
+.rc-heatrow {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.rc-heatrow .lab {
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+  text-align: right;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.rc-heatrow canvas {
+  width: 100%;
+  height: 110px;
+  display: block;
+  border-radius: 4px;
+  cursor: crosshair;
+}
+.rc-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+  margin-top: 8px;
+}
+.rc-scale > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rc-scale .bar {
+  width: 140px;
+  height: 10px;
+  border-radius: 3px;
+}
+.rc .rc-table td.best {
+  font-weight: 650;
+}
+.rc .rc-table td span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.rc-tip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 100;
+  display: none;
+  min-width: 150px;
+  padding: 8px 10px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg-elv);
+  color: var(--vp-c-text-1);
+  font-size: 12.5px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+}
+.rc-tip .h {
+  color: var(--vp-c-text-2);
+  margin-bottom: 4px;
+}
+.rc-tip .r {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rc-tip .r b {
+  font-variant-numeric: tabular-nums;
+}
+.rc-tip .r span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--vp-c-text-2);
+}
+@media (max-width: 640px) {
+  .rc-heatrow {
+    grid-template-columns: 1fr;
+  }
+  .rc-heatrow .lab {
+    justify-content: flex-start;
+  }
+}

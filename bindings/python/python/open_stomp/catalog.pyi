@@ -1,4 +1,4 @@
-"""Module / model / parameter catalogue (docs/02)."""
+"""Module / model / parameter catalogue (docs/protocol/midi-cc.md)."""
 
 from typing import ClassVar, Literal, Optional, final
 

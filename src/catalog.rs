@@ -1,4 +1,4 @@
-//! Module / model / parameter catalogue (docs/02).
+//! Module / model / parameter catalogue (docs/protocol/midi-cc.md).
 
 /// A block in the signal chain. The discriminant is the page value of CC `0x3B` and, for the
 /// eight effect modules, also the head CC number and the head-byte offset in a preset record.

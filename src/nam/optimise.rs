@@ -1,4 +1,4 @@
-//! Optimised conversion: fit the two filters so the pedal itself sounds like the model (docs/05).
+//! Optimised conversion: fit the two filters so the pedal itself sounds like the model (docs/nam/index.md).
 //!
 //! The official converter designs G1 and G2 from two measurements and never looks at what the
 //! pedal does with them. This module simulates the pedal instead and adjusts G1/G2 until the

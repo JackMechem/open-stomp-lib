@@ -1,7 +1,7 @@
-//! Impulse responses for the pedal's user CAB (IR) slots (docs/05): reading and writing WAV files,
+//! Impulse responses for the pedal's user CAB (IR) slots (docs/nam/index.md): reading and writing WAV files,
 //! resampling, and the conversion to the pedal's upload format.
 //!
-//! [`convert`] is the official app's IR conversion, recovered from its native code (docs/05) and
+//! [`convert`] is the official app's IR conversion, recovered from its native code (docs/nam/index.md) and
 //! matching its uploads exactly: a file that isn't a 48 kHz mono 24-bit WAV is first converted to
 //! one (first channel, JUCE's resampler, 24-bit); the first [`IR_TAPS`] samples are time-reversed and
 //! scaled so that the response between 398 Hz and 3 kHz is centred on 0 dB.
@@ -221,7 +221,7 @@ pub fn resample(x: &[f32], from: u32, to: u32) -> Vec<f32> {
 /// Samples per uploaded IR (42.7 ms at 48 kHz).
 pub const IR_TAPS: usize = 2048;
 /// Samples of an uploaded IR that the pedal actually plays (8 ms): `data[1664..2048]`, i.e. taps
-/// 0..383. Measured by re-amping probe IRs (docs/05).
+/// 0..383. Measured by re-amping probe IRs (docs/nam/index.md).
 pub const PEDAL_IR_TAPS: usize = 384;
 /// The pedal's sample rate.
 pub const IR_SAMPLE_RATE: u32 = 48000;
@@ -322,7 +322,7 @@ pub fn app_gain(head: &[f32]) -> f64 {
     if lo > 0.0 && hi.is_finite() { 1.0 / (lo.sqrt() * hi.sqrt()).sqrt() } else { 1.0 }
 }
 
-/// Convert an IR exactly as the official app does (docs/05):
+/// Convert an IR exactly as the official app does (docs/nam/index.md):
 /// 1. unless the file is a 48 kHz mono 24-bit WAV, convert it to one: the first channel, resampled
 ///    with JUCE's `ResamplingAudioSource` ([`resample_like_app`]), stored as 24-bit;
 /// 2. take the first [`IR_TAPS`] samples (zero-padded), time-reversed;

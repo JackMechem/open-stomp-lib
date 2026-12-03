@@ -1,4 +1,4 @@
-"""MIDI message parsing, SysEx framing and stream reassembly (docs/02, docs/03)."""
+"""MIDI message parsing, SysEx framing and stream reassembly (docs/protocol/midi-cc.md, docs/protocol/sysex.md)."""
 
 from typing import Literal, Optional, final
 
