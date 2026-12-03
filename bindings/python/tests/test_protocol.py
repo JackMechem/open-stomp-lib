@@ -70,7 +70,7 @@ def test_preset_encode_patches_fields():
     raw[8] = 0x62
     raw[12] = 0x05  # OD/FX DS1 (3 params)
     raw[25] = 3
-    raw[83:90] = bytes(m.index for m in DEFAULT_CHAIN)
+    raw[82:90] = bytes(m.index for m in DEFAULT_CHAIN)
     p = Preset.from_raw(raw)
     assert p.to_raw() == bytes(raw)
     p.index = 9
