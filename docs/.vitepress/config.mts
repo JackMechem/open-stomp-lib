@@ -72,6 +72,7 @@ const manager: DefaultTheme.SidebarItem[] = [
       { text: "Pedal settings", link: "/manager/settings" },
       { text: "Activity log", link: "/manager/activity-log" },
       { text: "Updates", link: "/manager/updates" },
+      { text: "Themes", link: "/manager/themes" },
     ],
   },
   {
