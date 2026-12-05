@@ -4,6 +4,12 @@
 //! the BLE-MIDI service, connects on request, and turns notifications back into MIDI bytes for
 //! the engine ([`blemidi`](crate::blemidi) does the framing). The engine sees a Bluetooth pedal as
 //! one more port, named `"<name> (Bluetooth)"`.
+//!
+//! Linux: when BlueZ is built with its MIDI plugin (Ubuntu, NixOS), the plugin claims the pedal's
+//! BLE-MIDI service as soon as it connects. BlueZ still lets other apps subscribe to it, but refuses
+//! their writes (`org.bluez.Error.NotAuthorized`). The plugin makes its own ALSA MIDI port for the
+//! pedal, `"<name> Bluetooth"`, and its writes do go through. So on that refusal the link sends
+//! through that port instead, still paced, and keeps receiving through its own subscription.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::mpsc::{self as std_mpsc, Sender};
@@ -33,8 +39,14 @@ pub(crate) enum Event {
     Ports(Vec<String>),
     /// MIDI bytes from the pedal (whole messages).
     Input(Vec<u8>),
-    /// The connection dropped.
-    Lost,
+    /// The connection dropped, with the reason when one is known.
+    Lost(Option<String>),
+    /// The pedal connects but nothing can be sent to it, and retrying won't change that.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Blocked(String),
+    /// Something to show in the activity log.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Note(String),
     /// Bluetooth can't be used (no adapter, no permission); reported once.
     Unavailable(String),
 }
@@ -52,7 +64,8 @@ pub(crate) struct Ble {
 }
 
 impl Ble {
-    pub fn spawn(events: impl Fn(Event) + Send + 'static) -> Ble {
+    /// `client` names the MIDI client used for BlueZ's port (Linux, see the module docs).
+    pub fn spawn(client: String, events: impl Fn(Event) + Send + 'static) -> Ble {
         let (tx, rx) = unbounded_channel();
         let thread = thread::Builder::new()
             .name("open-stomp-ble".into())
@@ -61,7 +74,7 @@ impl Ble {
                     Ok(rt) => rt,
                     Err(e) => return events(Event::Unavailable(e.to_string())),
                 };
-                rt.block_on(Link::run(rx, &events));
+                rt.block_on(Link::run(rx, client, &events));
             })
             .expect("spawn ble thread");
         Ble { tx, thread: Some(thread) }
@@ -100,6 +113,19 @@ struct Connected {
     peripheral: Peripheral,
     characteristic: Characteristic,
     max_packet: usize,
+    /// The pedal's Bluetooth name (BlueZ names its MIDI port after it).
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    name: String,
+    /// Linux: BlueZ's MIDI plugin has claimed the pedal, so messages go out through its port.
+    #[cfg(target_os = "linux")]
+    bluez: Option<midir::MidiOutputConnection>,
+}
+
+/// Why a send failed.
+enum SendError {
+    Lost(String),
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Blocked(String),
 }
 
 struct Link {
@@ -115,12 +141,15 @@ struct Link {
     /// Messages waiting for their turn (see [`GAP`]).
     pending: VecDeque<Vec<u8>>,
     next_send: tokio::time::Instant,
+    /// MIDI client name for BlueZ's port.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    client: String,
 }
 
 type Notifications = std::pin::Pin<Box<dyn Stream<Item = btleplug::api::ValueNotification> + Send>>;
 
 impl Link {
-    async fn run(mut rx: UnboundedReceiver<Cmd>, events: &(impl Fn(Event) + Send)) {
+    async fn run(mut rx: UnboundedReceiver<Cmd>, client: String, events: &(impl Fn(Event) + Send)) {
         let service = Uuid::parse_str(blemidi::SERVICE).expect("uuid");
         let characteristic = Uuid::parse_str(blemidi::CHARACTERISTIC).expect("uuid");
         let adapter = async {
@@ -156,6 +185,7 @@ impl Link {
             start: Instant::now(),
             pending: VecDeque::new(),
             next_send: tokio::time::Instant::now(),
+            client,
         };
         link.scan(true).await;
         let mut notes: Option<Notifications> = None;
@@ -192,10 +222,13 @@ impl Link {
                 _ = tokio::time::sleep_until(link.next_send), if !link.pending.is_empty() => {
                     let m = link.pending.pop_front().expect("pending");
                     link.next_send = tokio::time::Instant::now() + GAP;
-                    if !link.send(&[m]).await {
+                    if let Err(e) = link.send(&[m], events).await {
                         notes = None;
                         link.disconnect().await;
-                        events(Event::Lost);
+                        events(match e {
+                            SendError::Lost(why) => Event::Lost(Some(why)),
+                            SendError::Blocked(why) => Event::Blocked(why),
+                        });
                     }
                 }
                 n = next_note(&mut notes) => match n {
@@ -209,7 +242,7 @@ impl Link {
                     None => {
                         notes = None;
                         link.disconnect().await;
-                        events(Event::Lost);
+                        events(Event::Lost(None));
                     }
                 },
                 e = central.next() => match e {
@@ -218,7 +251,7 @@ impl Link {
                         if link.conn.as_ref().is_some_and(|c| c.peripheral.id() == id) {
                             notes = None;
                             link.disconnect().await;
-                            events(Event::Lost);
+                            events(Event::Lost(None));
                         }
                     }
                     Some(_) => {}
@@ -300,7 +333,15 @@ impl Link {
         .await;
         match r {
             Ok((characteristic, notes, max_packet)) => {
-                self.conn = Some(Connected { peripheral: p, characteristic, max_packet });
+                let name = port.strip_suffix(BLE_PORT_SUFFIX).unwrap_or(port).to_owned();
+                self.conn = Some(Connected {
+                    peripheral: p,
+                    characteristic,
+                    max_packet,
+                    name,
+                    #[cfg(target_os = "linux")]
+                    bluez: None,
+                });
                 self.decoder = Decoder::default();
                 Ok(notes)
             }
@@ -335,16 +376,87 @@ impl Link {
         }
     }
 
-    /// Write messages as BLE-MIDI packets; false if the link failed.
-    async fn send(&mut self, msgs: &[Vec<u8>]) -> bool {
-        let Some(c) = &self.conn else { return false };
+    /// Write messages as BLE-MIDI packets (or through BlueZ's port, see the module docs).
+    async fn send(&mut self, msgs: &[Vec<u8>], events: &impl Fn(Event)) -> Result<(), SendError> {
+        let Some(c) = &mut self.conn else { return Err(SendError::Lost("not connected".into())) };
+        #[cfg(target_os = "linux")]
+        if let Some(out) = &mut c.bluez {
+            return bluez::send(out, msgs);
+        }
         let ts = (self.start.elapsed().as_millis() & 0x1FFF) as u16;
         for packet in blemidi::encode(msgs, ts, c.max_packet) {
-            if c.peripheral.write(&c.characteristic, &packet, WriteType::WithoutResponse).await.is_err() {
-                return false;
+            if let Err(e) = c.peripheral.write(&c.characteristic, &packet, WriteType::WithoutResponse).await {
+                // refused before anything went out: the whole message goes through BlueZ's port
+                #[cfg(target_os = "linux")]
+                if bluez::refused(&e) {
+                    let out = c.bluez.insert(bluez::open(&self.client, &c.name).await.map_err(SendError::Blocked)?);
+                    events(Event::Note(
+                        "BlueZ's MIDI plugin has claimed the pedal: sending through its MIDI port instead".into(),
+                    ));
+                    return bluez::send(out, msgs);
+                }
+                #[cfg(not(target_os = "linux"))]
+                let _ = events;
+                return Err(SendError::Lost(e.to_string()));
             }
         }
-        true
+        Ok(())
+    }
+}
+
+/// Linux: BlueZ's MIDI plugin and the port it makes for the pedal.
+#[cfg(target_os = "linux")]
+mod bluez {
+    use midir::{MidiOutput, MidiOutputConnection};
+
+    use super::SendError;
+    use crate::is_bluez_port;
+
+    /// How long to look for the plugin's port; it appears as the link comes up.
+    const WAIT: std::time::Duration = std::time::Duration::from_secs(2);
+
+    const BLOCKED: &str = "BlueZ's MIDI plugin has claimed the pedal and refuses writes from other apps \
+        (org.bluez.Error.NotAuthorized), and its own MIDI port for the pedal wasn't found. \
+        Start bluetoothd with --noplugin=midi: https://open-stomp.dev/manager/troubleshooting#bluetooth-on-linux";
+
+    /// Whether a failed write was BlueZ refusing it because a plugin claimed the service.
+    pub fn refused(e: &btleplug::Error) -> bool {
+        format!("{e:?}").contains("org.bluez.Error.NotAuthorized")
+    }
+
+    /// Connect to the plugin's port for the pedal named `name`.
+    pub async fn open(client: &str, name: &str) -> Result<MidiOutputConnection, String> {
+        let until = tokio::time::Instant::now() + WAIT;
+        loop {
+            let out = MidiOutput::new(client).map_err(|e| format!("{BLOCKED} ({e})"))?;
+            let ports = out.ports();
+            let names: Vec<String> = ports.iter().map(|p| out.port_name(p).unwrap_or_default()).collect();
+            let found = names
+                .iter()
+                .position(|n| is_bluez_port(n) && n.starts_with(&format!("{name}:")))
+                .or_else(|| {
+                    // a single pedal whose BlueZ name differs from its advertised one
+                    let mut all = names.iter().enumerate().filter(|(_, n)| is_bluez_port(n));
+                    match (all.next(), all.next()) {
+                        (Some((i, _)), None) => Some(i),
+                        _ => None,
+                    }
+                });
+            if let Some(i) = found {
+                return out.connect(&ports[i], "stomp-out").map_err(|e| format!("{BLOCKED} ({e})"));
+            }
+            if tokio::time::Instant::now() >= until {
+                return Err(BLOCKED.into());
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+    }
+
+    pub fn send(out: &mut MidiOutputConnection, msgs: &[Vec<u8>]) -> Result<(), SendError> {
+        for m in msgs {
+            out.send(m).map_err(|e| SendError::Lost(format!("BlueZ's MIDI port: {e}")))?;
+        }
+        Ok(())
     }
 }
 

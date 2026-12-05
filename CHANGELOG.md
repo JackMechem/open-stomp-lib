@@ -6,6 +6,18 @@ All notable changes to `open-stomp`. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **Bluetooth on Linux with BlueZ's MIDI plugin** (Ubuntu, Kubuntu, NixOS; manager issue #15). The plugin claims the
+  pedal's BLE-MIDI service, and BlueZ then refuses every write from other apps (`org.bluez.Error.NotAuthorized`),
+  so the engine connected, got no replies and reconnected in a loop. On that refusal the Bluetooth link now
+  sends through the MIDI port the plugin makes for the pedal (`"JME STOMPBOX Bluetooth"`), still paced 15 ms
+  apart, and keeps receiving through its own subscription. Checked on hardware with BlueZ 5.87: the full sync
+  completes in about 10 s. If that port can't be found either, the engine says why, points to the
+  `--noplugin=midi` workaround and stops reconnecting until a port is picked by hand.
+- That BlueZ port is no longer taken for a USB connection: auto-connect neither picks it over the engine's own
+  Bluetooth link nor "moves to USB" onto it. New `is_bluez_port()` recognises it.
+- A Bluetooth send failure now logs its reason ("Bluetooth connection lost: …").
+
 ### Changed
 - **Docs:** the documentation site is rebuilt with VitePress. It has a landing page, separate Manager, Library,
   Protocol and NAM & IR sections, and short, skimmable pages. The numbered `docs/01`…`11` files are replaced by
