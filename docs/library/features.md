@@ -18,22 +18,22 @@ Without any of them you get the protocol layer alone: parsing, building and stat
 
 ```toml [Everything (default)]
 [dependencies]
-open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.7.0" }
+open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.7.1" }
 ```
 
 ```toml [Protocol only]
 [dependencies]
-open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.7.0", default-features = false }
+open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.7.1", default-features = false }
 ```
 
 ```toml [USB engine, no Bluetooth]
 [dependencies]
-open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.7.0", default-features = false, features = ["device", "nam"] }
+open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.7.1", default-features = false, features = ["device", "nam"] }
 ```
 
 ```toml [NAM conversion only]
 [dependencies]
-open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.7.0", default-features = false, features = ["nam"] }
+open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.7.1", default-features = false, features = ["nam"] }
 ```
 
 :::

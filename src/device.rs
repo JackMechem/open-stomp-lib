@@ -34,7 +34,7 @@ use crate::midi::{Msg, hex, host, req};
 use crate::queue::{RequestQueue, follow_up, handshake};
 use crate::records::{Preset, Settings};
 use crate::upload::{self, UploadError, UserAmpInfo};
-use crate::{Assembler, Origin, is_ble_port, is_stomp_port};
+use crate::{Assembler, Origin, is_ble_port, is_bluez_port, is_stomp_port};
 
 /// Engine settings.
 #[derive(Clone, Debug)]
@@ -474,6 +474,10 @@ struct Engine {
     /// Pedals in Bluetooth range, as port names.
     #[cfg(feature = "ble")]
     ble_ports: Vec<String>,
+    /// Bluetooth connects but can't send ([`ble::Event::Blocked`]): auto-connect leaves it alone
+    /// until a port is picked by hand.
+    #[cfg(feature = "ble")]
+    ble_blocked: bool,
 }
 
 impl Engine {
@@ -481,7 +485,7 @@ impl Engine {
         let scanner = MidiInput::new(&format!("{} scan", config.client_name)).ok();
         let queue = RequestQueue::new(config.reply_timeout);
         #[cfg(feature = "ble")]
-        let ble = config.bluetooth.then(|| Ble::spawn(ble::forward(self_tx.clone(), Internal::Ble)));
+        let ble = config.bluetooth.then(|| Ble::spawn(config.client_name.clone(), ble::forward(self_tx.clone(), Internal::Ble)));
         Engine {
             config,
             out,
@@ -498,6 +502,8 @@ impl Engine {
             ble,
             #[cfg(feature = "ble")]
             ble_ports: vec![],
+            #[cfg(feature = "ble")]
+            ble_blocked: false,
         }
     }
 
@@ -544,6 +550,10 @@ impl Engine {
             Command::Connect(port) => {
                 self.stop_replay();
                 self.config.auto_connect = true;
+                #[cfg(feature = "ble")]
+                {
+                    self.ble_blocked = false;
+                }
                 self.connect(&port);
             }
             Command::Disconnect => {
@@ -605,23 +615,37 @@ impl Engine {
         {
             self.disconnect("Pedal unplugged");
         }
+        let usb = |p: &&String| is_stomp_port(p) && !is_ble_port(p) && !is_bluez_port(p);
+        let (ble_on, ble_blocked) = self.ble_state();
+        // USB first, then the engine's own Bluetooth link. BlueZ's port for a Bluetooth pedal
+        // (Linux) only when there's no Bluetooth link of our own: with one, that port is either
+        // ours already or comes and goes with it.
         if self.conn.is_none()
             && self.replay.is_none()
             && self.config.auto_connect
             && let Some(p) = ports
                 .iter()
-                .find(|p| is_stomp_port(p) && !is_ble_port(p))
-                .or_else(|| ports.iter().find(|p| is_stomp_port(p)))
+                .find(usb)
+                .or_else(|| ports.iter().find(|p| is_ble_port(p) && !ble_blocked))
+                .or_else(|| ports.iter().find(|p| is_bluez_port(p) && !ble_on))
         {
             self.connect(&p.clone());
         }
         // the pedal was plugged in while connected over Bluetooth: move to USB
         if self.config.auto_connect
-            && self.conn.as_ref().is_some_and(|c| is_ble_port(&c.port))
-            && let Some(p) = ports.iter().find(|p| is_stomp_port(p) && !is_ble_port(p))
+            && self.conn.as_ref().is_some_and(|c| is_ble_port(&c.port) || is_bluez_port(&c.port))
+            && let Some(p) = ports.iter().find(usb)
         {
             self.connect(&p.clone());
         }
+    }
+
+    /// Whether the engine has its own Bluetooth link, and whether that link is [blocked](ble::Event::Blocked).
+    fn ble_state(&self) -> (bool, bool) {
+        #[cfg(feature = "ble")]
+        return (self.ble.is_some(), self.ble_blocked);
+        #[cfg(not(feature = "ble"))]
+        (false, false)
     }
 
     #[cfg(feature = "ble")]
@@ -636,11 +660,24 @@ impl Engine {
                     self.input(&bytes);
                 }
             }
-            ble::Event::Lost => {
+            ble::Event::Lost(why) => {
                 if self.conn.as_ref().is_some_and(|c| matches!(c.link, Link::Ble)) {
-                    self.disconnect("Bluetooth connection lost");
+                    match why {
+                        Some(why) => self.disconnect(&format!("Bluetooth connection lost: {why}")),
+                        None => self.disconnect("Bluetooth connection lost"),
+                    }
                 }
             }
+            ble::Event::Blocked(why) => {
+                if self.conn.as_ref().is_some_and(|c| matches!(c.link, Link::Ble)) {
+                    self.ble_blocked = true;
+                    self.disconnect_quiet();
+                    self.emit(Update::Status(Status::Disconnected));
+                    self.emit_progress();
+                    self.info(why, true);
+                }
+            }
+            ble::Event::Note(text) => self.info(text, false),
             ble::Event::Unavailable(why) => {
                 self.ble = None;
                 self.info(format!("Bluetooth is unavailable: {why}"), false);
