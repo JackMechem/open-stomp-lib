@@ -6,6 +6,9 @@ All notable changes to `open-stomp`. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Docs:** the site uses the Manager's blue accent instead of amber, and the landing page shows the blue app icon.
+
 ## [0.7.1] - 2026-12-05
 
 ### Fixed
