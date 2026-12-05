@@ -6,6 +6,8 @@ All notable changes to `open-stomp`. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-05
+
 ### Fixed
 - **Bluetooth on Linux with BlueZ's MIDI plugin** (Ubuntu, Kubuntu, NixOS; manager issue #15). The plugin claims the
   pedal's BLE-MIDI service, and BlueZ then refuses every write from other apps (`org.bluez.Error.NotAuthorized`),
@@ -255,7 +257,8 @@ app's `device` module.
   end to end through replay, on top of the existing capture-driven tests.
 - Documentation: the full protocol docs (01–09) and a library guide (10).
 
-[Unreleased]: https://github.com/JackMechem/open-stomp-lib/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/JackMechem/open-stomp-lib/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/JackMechem/open-stomp-lib/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/JackMechem/open-stomp-lib/compare/v0.6.3...v0.7.0
 [0.6.3]: https://github.com/JackMechem/open-stomp-lib/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/JackMechem/open-stomp-lib/compare/v0.6.1...v0.6.2
