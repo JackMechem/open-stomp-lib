@@ -118,7 +118,7 @@ with Device() as dev:              # finds and connects to the pedal by itself
 
 ## Compatibility and status
 
-Tested on the Dual Stomp Lite (V1.1.1) and the Strich Master Tone (V1.1.0). See [Compatibility](/compatibility) for untested pedals and how to report yours.
+Tested on the Dual Stomp Lite, Dual Stomp and Tiny Stomp (V1.1.1) and the Strich Master Tone (V1.1.0). See [Compatibility](/compatibility) for details and how to report your pedal.
 
 | Area | Status |
 |---|---|

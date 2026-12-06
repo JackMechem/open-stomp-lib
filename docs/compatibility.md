@@ -7,19 +7,19 @@ Which pedals work with Open Stomp Manager and the open-stomp library. Everything
 | Pedal | Firmware | Connection | Result | Tested by |
 |---|---|---|---|---|
 | **SORAN Dual Stomp Lite** | V1.1.1 | USB and Bluetooth (Linux, macOS) | Everything works | Maintainer |
+| **SORAN Dual Stomp** | V1.1.1 | USB (Linux) | Everything works; the expression pedal isn't visible over USB (see below) | Maintainer |
+| **SORAN Tiny Stomp** | V1.1.1 | USB (Linux) | Everything works, NAM and IR imports included | Maintainer |
 | **Strich Master Tone** | V1.1.0 | USB and Bluetooth (Ubuntu, `.deb` package) | Works, NAM and IR imports included | [Matt Garman](https://github.com/matt-garman) |
 
-- **Strich Master Tone:** a rebranded Dual Stomp Lite. It even identifies itself the same way over USB: `SORAN JME STOMPBOX`, ID `3962:2000`.
-- **Bluetooth on Linux:** on distributions whose BlueZ includes its MIDI plugin (Ubuntu, for one), disable the plugin first. See [Bluetooth on Linux](/manager/troubleshooting#bluetooth-on-linux).
-
-## Untested
-
-These share the Dual Stomp Lite's hardware and firmware family, but nobody has reported on them yet.
-
-| Pedal | Expected | Notes |
-|---|---|---|
-| **SORAN Dual Stomp** | Should work, except the expression pedal | The same pedal as the Lite plus an expression pedal input. Expression pedal settings aren't supported or tested yet. |
-| **SORAN Tiny Stomp** | Should work | The pocket-sized version. Expected to be identical to the Dual Stomp Lite. |
+- **Same pedal underneath:** the Dual Stomp, the Tiny Stomp and the Strich Master Tone (a rebranded Dual Stomp Lite) all
+  identify themselves like the Lite over USB (`SORAN JME STOMPBOX`, ID `3962:2000`), and presets, NAM and IR slots
+  are the same.
+- **Dual Stomp expression pedal:** it works on the pedal itself, and its toe switch swaps volume and wah mode, but the
+  firmware doesn't send it over USB. Moving it or pressing the toe switch sends no MIDI and changes no record the
+  pedal can be asked for, and the pedal ignores the unused CCs `0x3C`–`0x3E`. So Open Stomp Manager can't show the
+  pedal's position or set its mode, and SORAN's own app can't either.
+- **Bluetooth on Linux:** distributions whose BlueZ includes its MIDI plugin (Ubuntu, for one) are handled since
+  Manager 0.10.1. See [Bluetooth on Linux](/manager/troubleshooting#bluetooth-on-linux) if it still won't connect.
 
 ## Check your pedal
 
