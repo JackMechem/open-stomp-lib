@@ -6,8 +6,8 @@ captures, docs and testing on other hardware are all valuable.
 ## Ways to help
 
 - **Report a bug or ask a question.** [Open an issue](https://github.com/JackMechem/open-stomp-lib/issues/new/choose).
-- **Test other hardware.** If you own a Dual Stomp, Tiny Stomp, or a pedal on different firmware, tell us what
-  works and what doesn't.
+- **Test other hardware.** If you own a pedal or firmware version that isn't on the
+  [compatibility page](docs/compatibility.md) yet, tell us what works and what doesn't.
 - **Answer an open question.** [open questions](docs/protocol/open-questions.md) lists what's still unknown about the
   protocol, and how each question could be answered.
 - **Improve the docs.** Fixes to unclear or wrong documentation are always welcome.

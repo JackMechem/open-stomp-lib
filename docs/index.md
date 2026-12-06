@@ -66,12 +66,12 @@ const dl = (platform) =>
     <span class="brand">Strich · a rebranded Dual Stomp Lite</span>
   </div>
   <div class="pedal">
-    <span class="badge maybe">Should work</span>
+    <span class="badge ok">Tested</span>
     <b>Dual Stomp</b>
-    <span class="brand">SORAN · expression pedal not supported yet</span>
+    <span class="brand">SORAN · expression pedal not sent over USB</span>
   </div>
   <div class="pedal">
-    <span class="badge maybe">Should work</span>
+    <span class="badge ok">Tested</span>
     <b>Tiny Stomp</b>
     <span class="brand">SORAN</span>
   </div>

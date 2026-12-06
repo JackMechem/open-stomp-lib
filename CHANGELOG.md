@@ -8,6 +8,8 @@ All notable changes to `open-stomp`. The format follows
 
 ### Changed
 - **Docs:** the site uses the Manager's blue accent instead of amber, and the landing page shows the blue app icon.
+- **Docs:** the Dual Stomp and Tiny Stomp move to tested on the compatibility page, with a note that the Dual Stomp's
+  expression pedal isn't sent over USB (no MIDI, no readable record, no reaction to CCs `0x3C`–`0x3E`).
 
 ## [0.7.1] - 2026-12-05
 
