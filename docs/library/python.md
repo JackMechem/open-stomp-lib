@@ -16,19 +16,19 @@ PyPI publishing was dropped in 0.7.0. The wheels and the source distribution are
 
 No Rust toolchain needed.
 
-1. Open the [releases page](https://github.com/JackMechem/open-stomp-lib/releases) and pick a release (the newest is v0.7.1).
+1. Open the [releases page](https://github.com/JackMechem/open-stomp-lib/releases) and pick a release (the newest is v0.8.0).
 2. Download the wheel for your system:
 
    | System | Wheel |
    |---|---|
-   | Linux x86_64 | `open_stomp_lib-0.7.1-cp39-abi3-manylinux_2_28_x86_64.whl` |
-   | macOS 10.12+ (Intel and Apple Silicon) | `open_stomp_lib-0.7.1-cp39-abi3-macosx_10_12_universal2….whl` |
-   | Windows x64 | `open_stomp_lib-0.7.1-cp39-abi3-win_amd64.whl` |
+   | Linux x86_64 | `open_stomp_lib-0.8.0-cp39-abi3-manylinux_2_28_x86_64.whl` |
+   | macOS 10.12+ (Intel and Apple Silicon) | `open_stomp_lib-0.8.0-cp39-abi3-macosx_10_12_universal2….whl` |
+   | Windows x64 | `open_stomp_lib-0.8.0-cp39-abi3-win_amd64.whl` |
 
 3. Install it:
 
    ```sh
-   pip install open_stomp_lib-0.7.1-*.whl
+   pip install open_stomp_lib-0.8.0-*.whl
    ```
 
 One `abi3` wheel per platform works on every CPython from 3.9 up. The distribution is named `open-stomp-lib`; the module you import is `open_stomp`.

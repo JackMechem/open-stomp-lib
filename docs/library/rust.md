@@ -22,14 +22,14 @@ The crate isn't on crates.io yet. Add it from GitHub, pinned to a release tag:
 
 ```toml
 [dependencies]
-open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.7.1" }
+open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.8.0" }
 ```
 
 Other ways to point at it:
 
 | Form | Gives you |
 |---|---|
-| `tag = "v0.7.1"` | Exactly that release (recommended) |
+| `tag = "v0.8.0"` | Exactly that release (recommended) |
 | `branch = "stable"` | The newest release; `cargo update` moves you forward |
 | `branch = "unstable"` | The newest release or pre-release (`vX.Y.Z-beta.N` tags) |
 | `path = "../open-stomp-lib"` | A local checkout next to your project |

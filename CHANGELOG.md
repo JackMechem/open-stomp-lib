@@ -6,6 +6,8 @@ All notable changes to `open-stomp`. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-11
+
 ### Added
 - **`ble` module public** (feature `ble`): `Ble::spawn_for` runs the engine's Bluetooth LE MIDI link (scan, connect,
   paced sends, BlueZ MIDI-plugin fallback on Linux) for other devices, chosen by name. The Open Stomp Manager uses it
@@ -27,6 +29,8 @@ All notable changes to `open-stomp`. The format follows
 
 ### Changed
 - **Docs:** the site uses the Manager's blue accent instead of amber, and the landing page shows the blue app icon.
+- **Docs:** the NAM and IR results say they are for pedals on SORAN's firmware; the Open Stomp firmware runs models
+  and long IRs itself.
 - **Docs:** the Dual Stomp and Tiny Stomp move to tested on the compatibility page, with a note that the Dual Stomp's
   expression pedal isn't sent over USB (no MIDI, no readable record, no reaction to CCs `0x3C`–`0x3E`).
 
@@ -281,7 +285,8 @@ app's `device` module.
   end to end through replay, on top of the existing capture-driven tests.
 - Documentation: the full protocol docs (01–09) and a library guide (10).
 
-[Unreleased]: https://github.com/JackMechem/open-stomp-lib/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/JackMechem/open-stomp-lib/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/JackMechem/open-stomp-lib/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/JackMechem/open-stomp-lib/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/JackMechem/open-stomp-lib/compare/v0.6.3...v0.7.0
 [0.6.3]: https://github.com/JackMechem/open-stomp-lib/compare/v0.6.2...v0.6.3
