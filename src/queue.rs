@@ -64,6 +64,11 @@ impl Expect {
     }
 }
 
+/// How many times a read that got no reply is asked again before the queue moves on. Over Bluetooth LE MIDI a reply
+/// is lost now and then (BlueZ: a few in 150), and without this a startup sync left a different few presets unread
+/// on each try. Writes are never sent twice.
+pub const READ_RETRIES: u8 = 2;
+
 /// One queued outgoing message.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Request {
@@ -71,6 +76,8 @@ pub struct Request {
     expect: Option<Expect>,
     /// Part of the startup sync (counts towards its progress).
     sync: bool,
+    /// Times left to ask again after a timeout (reads only).
+    retries: u8,
 }
 
 impl Request {
@@ -94,6 +101,8 @@ pub struct Done {
     pub request: Request,
     /// The reply arrived (`false`: timed out).
     pub answered: bool,
+    /// Timed out, and queued again to be asked once more (a read with retries left): not finished yet.
+    pub retried: bool,
 }
 
 /// Queue of SysEx requests and writes with at most one in flight.
@@ -162,7 +171,7 @@ impl RequestQueue {
     pub fn read(&mut self, bytes: Vec<u8>) {
         if !self.queue.iter().any(|r| r.bytes == bytes) {
             let expect = Expect::of(&bytes);
-            self.queue.push_back(Request { bytes, expect, sync: self.sync_total > 0 });
+            self.queue.push_back(Request { bytes, expect, sync: self.sync_total > 0, retries: READ_RETRIES });
         }
     }
 
@@ -181,7 +190,7 @@ impl RequestQueue {
             r.bytes = bytes;
             return;
         }
-        self.queue.push_back(Request { bytes, expect, sync: false });
+        self.queue.push_back(Request { bytes, expect, sync: false, retries: 0 });
     }
 
     /// The next message to send, if nothing is in flight. Pass it to [`sent`] once transmitted.
@@ -211,13 +220,19 @@ impl RequestQueue {
         self.finish(request, true)
     }
 
-    /// Expire the in-flight request if it has waited longer than the timeout.
+    /// Expire the in-flight request if it has waited longer than the timeout. A read with retries left goes back to
+    /// the front of the queue (`retried`), to be sent again next.
     pub fn expire(&mut self, now: Instant) -> Option<Done> {
         let (_, t) = self.in_flight.as_ref()?;
         if now.saturating_duration_since(*t) <= self.timeout {
             return None;
         }
-        let (request, _) = self.in_flight.take()?;
+        let (mut request, _) = self.in_flight.take()?;
+        if request.retries > 0 {
+            request.retries -= 1;
+            self.queue.push_front(request.clone());
+            return Some(Done { request, answered: false, retried: true });
+        }
         self.finish(request, false)
     }
 
@@ -229,7 +244,7 @@ impl RequestQueue {
                 self.sync_done = 0;
             }
         }
-        Some(Done { request, answered })
+        Some(Done { request, answered, retried: false })
     }
 
     /// `(done, total)` of the current sync; `(0, 0)` when none is running.
@@ -301,8 +316,19 @@ mod tests {
         assert_eq!(r.expect(), Some(Expect::Short(0x10)));
         q.sent(r, start);
         assert!(q.expire(start + Duration::from_millis(50)).is_none());
-        let done = q.expire(start + Duration::from_millis(150)).unwrap();
-        assert!(!done.answered && done.request.is_sync());
+        // no reply: asked again (READ_RETRIES times), then the queue moves on
+        let mut at = start;
+        for _ in 0..READ_RETRIES {
+            at += Duration::from_millis(150);
+            let done = q.expire(at).unwrap();
+            assert!(!done.answered && done.retried);
+            assert_eq!(q.progress(), (0, 2));
+            let again = q.pop().unwrap();
+            assert_eq!(again.bytes(), &req::version()[..]);
+            q.sent(again, at);
+        }
+        let done = q.expire(at + Duration::from_millis(150)).unwrap();
+        assert!(!done.answered && !done.retried && done.request.is_sync());
         assert_eq!(q.progress(), (1, 2));
         let r = q.pop().unwrap();
         q.sent(r, start);
@@ -310,6 +336,30 @@ mod tests {
         let reply = [0xF0, 0, 0x21, 0x7A, 0x60, b'J', b'M', b'E', 0xF7];
         assert!(q.on_message(&Msg::parse(&reply)).unwrap().answered);
         assert_eq!(q.progress(), (0, 0));
+    }
+
+    #[test]
+    fn a_lost_reply_is_asked_again_and_writes_never_twice() {
+        let mut q = RequestQueue::new(Duration::from_millis(100));
+        q.start_sync(vec![req::preset(4), req::preset(5)]);
+        let start = t0();
+        let r = q.pop().unwrap();
+        q.sent(r, start);
+        // preset 5's reply was lost: preset 5 is asked again before preset 6
+        assert!(q.expire(start + Duration::from_millis(150)).unwrap().retried);
+        let r = q.pop().unwrap();
+        assert_eq!(r.bytes(), &req::preset(4)[..]);
+        q.sent(r, start + Duration::from_millis(150));
+        let reply = Msg::parse(&[0xF0, 0, 0x21, 0x7A, 0x70, Cmd::Preset as u8, 2, 4, 0, 0, 0xF7]);
+        assert!(q.on_message(&reply).unwrap().answered);
+        assert_eq!(q.progress(), (1, 2));
+        // a write: timed out once, it is not sent again
+        let mut q = RequestQueue::new(Duration::from_millis(100));
+        q.write(host::chain(&[6, 0, 1, 2, 7, 4, 3, 5]).unwrap());
+        let r = q.pop().unwrap();
+        q.sent(r, start);
+        let done = q.expire(start + Duration::from_millis(150)).unwrap();
+        assert!(!done.retried && q.pop().is_none());
     }
 
     #[test]

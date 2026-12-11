@@ -6,6 +6,25 @@ All notable changes to `open-stomp`. The format follows
 
 ## [Unreleased]
 
+### Added
+- **`ble` module public** (feature `ble`): `Ble::spawn_for` runs the engine's Bluetooth LE MIDI link (scan, connect,
+  paced sends, BlueZ MIDI-plugin fallback on Linux) for other devices, chosen by name. The Open Stomp Manager uses it
+  for a pedal running the Open Stomp custom firmware ("Open Stomp"), which the engine still leaves alone.
+
+### Fixed
+- **Bluetooth: presets missing after the startup read, different ones each time.** Over Bluetooth LE MIDI a reply is
+  lost now and then, and a read that timed out was given up. A read with no reply is now asked again, up to
+  `queue::READ_RETRIES` (2) times, before the queue moves on; writes are never sent twice. `queue::Done` has a new
+  field, `retried`.
+- **Bluetooth on Linux: a pedal was never listed again after a disconnect.** btleplug's BlueZ backend reports later
+  advertisements of a device BlueZ already knows only as RSSI (and advertisement data) updates, never as
+  `DeviceUpdated`, and the link only looked at `DeviceDiscovered` / `DeviceUpdated`. So a pedal that had been
+  connected once, or that BlueZ knew before the scan started, dropped out of the list 10 s after it was first seen and
+  never came back until the app restarted. The link now takes every advertisement event as a sighting.
+- **Bluetooth on Linux: `org.bluez.Error.InProgress` on connect** (an earlier connect to the device still pending in
+  BlueZ, cut short by a timeout or by the app quitting): the link disconnects the device, which cancels it, and tries
+  once more.
+
 ### Changed
 - **Docs:** the site uses the Manager's blue accent instead of amber, and the landing page shows the blue app icon.
 - **Docs:** the Dual Stomp and Tiny Stomp move to tested on the compatibility page, with a note that the Dual Stomp's

@@ -41,7 +41,7 @@
 //! are the test vectors.
 
 #[cfg(feature = "ble")]
-mod ble;
+pub mod ble;
 pub mod blemidi;
 pub mod capture;
 pub mod catalog;
@@ -85,12 +85,16 @@ pub fn is_ble_port(name: &str) -> bool {
 /// (Linux): `"JME STOMPBOX:JME STOMPBOX Bluetooth 128:0"` as ALSA lists it. It only exists while
 /// the Bluetooth link is up, so it is never taken for a USB connection.
 pub fn is_bluez_port(name: &str) -> bool {
-    // drop ALSA's trailing "client:port" numbers
-    let base = match name.rsplit_once(' ') {
+    let base = alsa_base(name);
+    base.ends_with(" Bluetooth") && is_stomp_port(base)
+}
+
+/// A MIDI port name without ALSA's trailing "client:port" numbers.
+pub(crate) fn alsa_base(name: &str) -> &str {
+    match name.rsplit_once(' ') {
         Some((base, ids)) if ids.split(':').count() == 2 && ids.split(':').all(|n| n.parse::<u32>().is_ok()) => base,
         _ => name,
-    };
-    base.ends_with(" Bluetooth") && is_stomp_port(base)
+    }
 }
 
 #[cfg(test)]
@@ -108,5 +112,9 @@ mod tests {
         for n in ["JME STOMPBOX MIDI 1", "JME STOMPBOX:JME STOMPBOX MIDI 1 24:0", "JME STOMPBOX (Bluetooth)", "Keyboard:Keyboard Bluetooth 130:0"] {
             assert!(!super::is_bluez_port(n), "{n}");
         }
+        // the Open Stomp custom firmware's Bluetooth name isn't a stock pedal's
+        assert!(!super::is_stomp_port("Open Stomp") && !super::is_bluez_port("Open Stomp:Open Stomp Bluetooth 128:0"));
+        assert_eq!(super::alsa_base("Open Stomp:Open Stomp Bluetooth 128:0"), "Open Stomp:Open Stomp Bluetooth");
+        assert_eq!(super::alsa_base("Open Stomp Bluetooth"), "Open Stomp Bluetooth");
     }
 }

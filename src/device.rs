@@ -809,8 +809,12 @@ impl Engine {
     fn pump(&mut self) {
         if let Some(done) = self.queue.expire(Instant::now()) {
             let b = done.request.bytes();
-            self.info(format!("No reply from pedal to {} …", hex(&b[..b.len().min(8)])), true);
-            if done.request.is_sync() {
+            if done.retried {
+                self.info(format!("No reply from pedal to {} …, asking again", hex(&b[..b.len().min(8)])), false);
+            } else {
+                self.info(format!("No reply from pedal to {} …", hex(&b[..b.len().min(8)])), true);
+            }
+            if done.request.is_sync() && !done.retried {
                 self.emit_progress();
             }
         }

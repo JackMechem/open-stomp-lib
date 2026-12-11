@@ -2,7 +2,7 @@
 //!
 //! A background thread runs btleplug on a small tokio runtime. It scans for pedals advertising
 //! the BLE-MIDI service, connects on request, and turns notifications back into MIDI bytes for
-//! the engine ([`blemidi`](crate::blemidi) does the framing). The engine sees a Bluetooth pedal as
+//! the engine ([`blemidi`] does the framing). The engine sees a Bluetooth pedal as
 //! one more port, named `"<name> (Bluetooth)"`.
 //!
 //! Linux: when BlueZ is built with its MIDI plugin (Ubuntu, NixOS), the plugin claims the pedal's
@@ -10,6 +10,11 @@
 //! their writes (`org.bluez.Error.NotAuthorized`). The plugin makes its own ALSA MIDI port for the
 //! pedal, `"<name> Bluetooth"`, and its writes do go through. So on that refusal the link sends
 //! through that port instead, still paced, and keeps receiving through its own subscription.
+//!
+//! The engine's link takes the stock pedal's names ([`is_stomp_port`]). [`Ble::spawn_for`] runs the same link for
+//! other BLE-MIDI devices, chosen by name: the Open Stomp Manager uses it for a pedal running the Open Stomp custom
+//! firmware ("Open Stomp"), which the engine leaves alone. Each link has its own btleplug session; BlueZ, CoreBluetooth
+//! and WinRT keep their scans and connections apart.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::mpsc::{self as std_mpsc, Sender};
@@ -33,8 +38,8 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// (typically 16 ms, one per frame) over USB.
 const GAP: Duration = Duration::from_millis(15);
 
-/// What the link reports to the engine.
-pub(crate) enum Event {
+/// What the link reports to the engine (or to the `events` callback of [`Ble::spawn_for`]).
+pub enum Event {
     /// Pedals currently in range (port names).
     Ports(Vec<String>),
     /// MIDI bytes from the pedal (whole messages).
@@ -58,14 +63,21 @@ enum Cmd {
 }
 
 /// Handle to the link thread. Dropping it stops the thread and disconnects.
-pub(crate) struct Ble {
+pub struct Ble {
     tx: UnboundedSender<Cmd>,
     thread: Option<JoinHandle<()>>,
 }
 
 impl Ble {
     /// `client` names the MIDI client used for BlueZ's port (Linux, see the module docs).
-    pub fn spawn(client: String, events: impl Fn(Event) + Send + 'static) -> Ble {
+    pub(crate) fn spawn(client: String, events: impl Fn(Event) + Send + 'static) -> Ble {
+        Ble::spawn_for(client, is_stomp_port, events)
+    }
+
+    /// A link for the BLE-MIDI devices whose advertised name `accepts` takes (also given the name of BlueZ's MIDI
+    /// port for one, `"<name>:<name> Bluetooth"`, Linux). They are listed in [`Event::Ports`] as `"<name> (Bluetooth)"`
+    /// and connected to by that name. `client` names the MIDI client used for BlueZ's port (see the module docs).
+    pub fn spawn_for(client: String, accepts: fn(&str) -> bool, events: impl Fn(Event) + Send + 'static) -> Ble {
         let (tx, rx) = unbounded_channel();
         let thread = thread::Builder::new()
             .name("open-stomp-ble".into())
@@ -74,7 +86,7 @@ impl Ble {
                     Ok(rt) => rt,
                     Err(e) => return events(Event::Unavailable(e.to_string())),
                 };
-                rt.block_on(Link::run(rx, client, &events));
+                rt.block_on(Link::run(rx, client, accepts, &events));
             })
             .expect("spawn ble thread");
         Ble { tx, thread: Some(thread) }
@@ -144,12 +156,14 @@ struct Link {
     /// MIDI client name for BlueZ's port.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     client: String,
+    /// Which devices this link is for, by name.
+    accepts: fn(&str) -> bool,
 }
 
 type Notifications = std::pin::Pin<Box<dyn Stream<Item = btleplug::api::ValueNotification> + Send>>;
 
 impl Link {
-    async fn run(mut rx: UnboundedReceiver<Cmd>, client: String, events: &(impl Fn(Event) + Send)) {
+    async fn run(mut rx: UnboundedReceiver<Cmd>, client: String, accepts: fn(&str) -> bool, events: &(impl Fn(Event) + Send)) {
         let service = Uuid::parse_str(blemidi::SERVICE).expect("uuid");
         let characteristic = Uuid::parse_str(blemidi::CHARACTERISTIC).expect("uuid");
         let adapter = async {
@@ -186,6 +200,7 @@ impl Link {
             pending: VecDeque::new(),
             next_send: tokio::time::Instant::now(),
             client,
+            accepts,
         };
         link.scan(true).await;
         let mut notes: Option<Notifications> = None;
@@ -195,7 +210,7 @@ impl Link {
                 cmd = rx.recv() => match cmd {
                     None => break,
                     Some(Cmd::Connect(port, reply)) => {
-                        let r = link.connect(&port).await;
+                        let r = link.connect(&port, events).await;
                         notes = match r {
                             Ok(n) => {
                                 let _ = reply.send(Ok(()));
@@ -246,7 +261,18 @@ impl Link {
                     }
                 },
                 e = central.next() => match e {
-                    Some(CentralEvent::DeviceDiscovered(id) | CentralEvent::DeviceUpdated(id)) => link.saw(id).await,
+                    // BlueZ (btleplug 0.13) never sends DeviceUpdated, and DeviceDiscovered only when it first makes the
+                    // device's object, which outlives a connection: a later advertisement only shows as an RSSI update.
+                    // Without these a pedal disconnected once (or known to BlueZ before the scan) dropped out of the
+                    // list after STALE and was never listed again.
+                    Some(
+                        CentralEvent::DeviceDiscovered(id)
+                        | CentralEvent::DeviceUpdated(id)
+                        | CentralEvent::RssiUpdate { id, .. }
+                        | CentralEvent::ServicesAdvertisement { id, .. }
+                        | CentralEvent::ServiceDataAdvertisement { id, .. }
+                        | CentralEvent::ManufacturerDataAdvertisement { id, .. },
+                    ) => link.saw(id).await,
                     Some(CentralEvent::DeviceDisconnected(id)) => {
                         if link.conn.as_ref().is_some_and(|c| c.peripheral.id() == id) {
                             notes = None;
@@ -279,6 +305,12 @@ impl Link {
     }
 
     async fn saw(&mut self, id: PeripheralId) {
+        // (advertisements come many times a second: a listed pedal is looked at again once a second at most)
+        if let Some((_, at)) = self.seen.get(&id)
+            && at.elapsed() < Duration::from_secs(1)
+        {
+            return;
+        }
         let Ok(p) = self.adapter.peripheral(&id).await else {
             return;
         };
@@ -286,7 +318,7 @@ impl Link {
             return;
         };
         let name = props.local_name.unwrap_or_default();
-        if props.services.contains(&self.service) && is_stomp_port(&name) {
+        if props.services.contains(&self.service) && (self.accepts)(&name) {
             self.seen.insert(id, (format!("{name}{BLE_PORT_SUFFIX}"), Instant::now()));
         }
     }
@@ -303,34 +335,21 @@ impl Link {
         v
     }
 
-    async fn connect(&mut self, port: &str) -> Result<Notifications, String> {
+    async fn connect(&mut self, port: &str, events: &impl Fn(Event)) -> Result<Notifications, String> {
         self.disconnect().await;
         let id = self.seen.iter().find(|(_, (n, _))| n == port).map(|(id, _)| id.clone());
         let id = id.ok_or_else(|| format!("“{port}” is not in range"))?;
         let p = self.adapter.peripheral(&id).await.map_err(|e| e.to_string())?;
         self.scan(false).await;
-        let r = async {
-            tokio::time::timeout(CONNECT_TIMEOUT, async {
-                if !p.is_connected().await.unwrap_or(false) {
-                    p.connect().await?;
-                }
-                p.discover_services().await
-            })
-            .await
-            .map_err(|_| "timed out".to_owned())?
-            .map_err(|e| e.to_string())?;
-            let c = p
-                .characteristics()
-                .into_iter()
-                .find(|c| c.uuid == self.characteristic)
-                .ok_or_else(|| "the pedal has no BLE-MIDI characteristic".to_owned())?;
-            p.subscribe(&c).await.map_err(|e| e.to_string())?;
-            let notes = p.notifications().await.map_err(|e| e.to_string())?;
-            // ATT MTU minus the 3-byte write header
-            let max_packet = (p.mtu() as usize).saturating_sub(3).max(MIN_PACKET);
-            Ok((c, notes, max_packet))
+        let mut r = self.attach(&p).await;
+        // BlueZ refuses a connect while an earlier one to the device is still pending (one cut short by a timeout
+        // or by the app quitting): disconnecting cancels it, then once more
+        if matches!(&r, Err(e) if e.contains("InProgress")) {
+            events(Event::Note(format!("Bluetooth: a connection to “{port}” was already pending: cancelling it and trying again")));
+            let _ = p.disconnect().await;
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            r = self.attach(&p).await;
         }
-        .await;
         match r {
             Ok((characteristic, notes, max_packet)) => {
                 let name = port.strip_suffix(BLE_PORT_SUFFIX).unwrap_or(port).to_owned();
@@ -351,6 +370,38 @@ impl Link {
                 Err(e)
             }
         }
+    }
+
+    /// Connect to `p` and subscribe to its BLE-MIDI characteristic: the characteristic, its notifications and the
+    /// largest packet.
+    async fn attach(&self, p: &Peripheral) -> Result<(Characteristic, Notifications, usize), String> {
+        // (the Debug form names BlueZ's error, e.g. org.bluez.Error.InProgress; the Display form may not)
+        let why = |e: btleplug::Error| {
+            let d = format!("{e:?}");
+            match d.split(|c: char| !(c.is_alphanumeric() || c == '.')).find(|w| w.starts_with("org.bluez.Error.")) {
+                Some(name) if !e.to_string().contains(name) => format!("{e} ({name})"),
+                _ => e.to_string(),
+            }
+        };
+        tokio::time::timeout(CONNECT_TIMEOUT, async {
+            if !p.is_connected().await.unwrap_or(false) {
+                p.connect().await?;
+            }
+            p.discover_services().await
+        })
+        .await
+        .map_err(|_| "timed out".to_owned())?
+        .map_err(why)?;
+        let c = p
+            .characteristics()
+            .into_iter()
+            .find(|c| c.uuid == self.characteristic)
+            .ok_or_else(|| "the pedal has no BLE-MIDI characteristic".to_owned())?;
+        p.subscribe(&c).await.map_err(why)?;
+        let notes = p.notifications().await.map_err(why)?;
+        // ATT MTU minus the 3-byte write header
+        let max_packet = (p.mtu() as usize).saturating_sub(3).max(MIN_PACKET);
+        Ok((c, notes, max_packet))
     }
 
     /// Queue a message. A CC that only replaces the value of the CC queued just before it
@@ -389,7 +440,7 @@ impl Link {
                 // refused before anything went out: the whole message goes through BlueZ's port
                 #[cfg(target_os = "linux")]
                 if bluez::refused(&e) {
-                    let out = c.bluez.insert(bluez::open(&self.client, &c.name).await.map_err(SendError::Blocked)?);
+                    let out = c.bluez.insert(bluez::open(&self.client, &c.name, self.accepts).await.map_err(SendError::Blocked)?);
                     events(Event::Note(
                         "BlueZ's MIDI plugin has claimed the pedal: sending through its MIDI port instead".into(),
                     ));
@@ -410,7 +461,7 @@ mod bluez {
     use midir::{MidiOutput, MidiOutputConnection};
 
     use super::SendError;
-    use crate::is_bluez_port;
+    use crate::alsa_base;
 
     /// How long to look for the plugin's port; it appears as the link comes up.
     const WAIT: std::time::Duration = std::time::Duration::from_secs(2);
@@ -424,8 +475,12 @@ mod bluez {
         format!("{e:?}").contains("org.bluez.Error.NotAuthorized")
     }
 
-    /// Connect to the plugin's port for the pedal named `name`.
-    pub async fn open(client: &str, name: &str) -> Result<MidiOutputConnection, String> {
+    /// Connect to the plugin's port for the pedal named `name` (`accepts`: the link's device names).
+    pub async fn open(client: &str, name: &str, accepts: fn(&str) -> bool) -> Result<MidiOutputConnection, String> {
+        let is_bluez_port = |n: &str| {
+            let base = alsa_base(n);
+            base.ends_with(" Bluetooth") && accepts(base)
+        };
         let until = tokio::time::Instant::now() + WAIT;
         loop {
             let out = MidiOutput::new(client).map_err(|e| format!("{BLOCKED} ({e})"))?;
