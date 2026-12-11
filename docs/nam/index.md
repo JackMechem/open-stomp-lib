@@ -1,6 +1,12 @@
 # NAM and IR conversion
 
-The Dual Stomp Lite can't run a NAM model or a long cab IR as they are, so every import is converted. This page shows how open-stomp's conversion compares with the official app's on the real pedal, and why.
+::: info For pedals on SORAN's firmware
+Everything on this page is about pedals that run SORAN's own firmware. The
+[Open Stomp firmware](https://open-stomp.dev/firmware/amp-models-and-irs) runs NAM models (their A2-Lite version) and
+plays cab IRs of up to 85 ms itself, so none of this conversion applies to it.
+:::
+
+On SORAN's firmware, the Dual Stomp Lite can't run a NAM model or a long cab IR as they are, so every import is converted. This page shows how open-stomp's conversion compares with the official app's on the real pedal, and why.
 
 ## In short
 
