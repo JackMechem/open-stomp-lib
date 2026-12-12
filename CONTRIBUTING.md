@@ -18,14 +18,16 @@ time on it.
 
 ## Which repository?
 
-The project has two repositories:
-
 | Repository | What goes there |
 |---|---|
-| **open-stomp-lib** (this one) | The protocol, device behaviour, NAM/IR conversion, Python bindings, protocol docs |
+| **open-stomp-lib** (this one) | SORAN's stock firmware: the protocol, device behaviour, NAM/IR conversion, Python bindings, protocol docs |
 | [open-stomp-manager](https://github.com/JackMechem/open-stomp-manager) | The desktop app's UI and packaging, and the capture and reverse-engineering tools |
+| [open-stomp-firmware](https://github.com/JackMechem/open-stomp-firmware) | The Open Stomp custom firmware and its user guide |
+| [open-stomp-site](https://github.com/JackMechem/open-stomp-site) | The website, [open-stomp.dev](https://open-stomp.dev), which copies in the docs of the other three |
 
-A new app feature that needs the pedal to do something new usually lands here first, then in the app.
+A new app feature that needs a pedal on SORAN's firmware to do something new usually lands here first, then in the
+app. Features of the Open Stomp firmware go to its repository, which has its own
+[contributing guide](https://github.com/JackMechem/open-stomp-firmware/blob/main/CONTRIBUTING.md).
 
 ## Setting up
 
@@ -52,8 +54,7 @@ bindings/python/  Python bindings (PyO3 + maturin): Rust glue, typed stubs, test
 examples/         command-line tools: monitor, decode, ports, and NAM/IR conversion checks
 tests/            integration tests driven by capture logs, and NAM inference vs NeuralAmpModelerCore
 captures/logs/    recordings of the official app and the pedal, used as test vectors
-docs/             protocol documentation and the library guides
-site/             the documentation site (mdBook)
+docs/             protocol documentation and the library guides (published on open-stomp.dev)
 tools/pedalsim/   Python research behind the optimised NAM/IR conversions (pedal simulator, re-amp rig)
 scripts/          release helpers used by CI
 ```
@@ -132,13 +133,10 @@ Keep pull requests focused: one change per pull request is easier to review than
 
 ## Documentation
 
-The docs are Markdown in `docs/`. The [documentation site](https://jackmechem.github.io/open-stomp-lib/) is built
-from them, together with the app's docs, by `site/` (mdBook). To preview it, with an open-stomp-manager checkout
-next to this one:
-
-```sh
-python3 site/assemble.py && mdbook serve site
-```
+The docs are Markdown in `docs/`: `docs/library/`, `docs/protocol/` and `docs/nam/` become the Library, Protocol
+and NAM & IR sections of [open-stomp.dev](https://open-stomp.dev). The site is built in
+[open-stomp-site](https://github.com/JackMechem/open-stomp-site), which copies these pages in; to preview them, check
+it out next to this repository and follow its README (`pnpm install && pnpm dev`).
 
 ## Releases
 
