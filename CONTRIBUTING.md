@@ -155,6 +155,11 @@ A pre-release is a `vx.y.z-beta.n` tag with that version in `Cargo.toml`. It nee
 After each release, `.github/workflows/channels.yml` moves the `stable` branch to the newest release and
 `unstable` to the newest release or pre-release.
 
+## Code of conduct and security
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Found a security problem? Please report it
+privately, as [SECURITY.md](SECURITY.md) explains, not in an issue.
+
 ## License
 
 By contributing, you agree that your contributions are dual-licensed under [MIT](LICENSE-MIT) and

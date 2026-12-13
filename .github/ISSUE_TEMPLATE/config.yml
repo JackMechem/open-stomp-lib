@@ -4,5 +4,11 @@ contact_links:
     url: https://github.com/JackMechem/open-stomp-manager/issues
     about: Bugs and ideas for Open Stomp Manager's window and controls go in its repository.
   - name: Documentation
-    url: https://jackmechem.github.io/open-stomp-lib/
-    about: Guides for the app, the library and the protocol.
+    url: https://open-stomp.dev/library/
+    about: Guides for the library, the protocol and NAM/IR conversion.
+  - name: Questions and ideas
+    url: https://github.com/JackMechem/open-stomp-firmware/discussions
+    about: Ask here, for any part of Open Stomp.
+  - name: Security problem
+    url: https://github.com/JackMechem/open-stomp-lib/security/advisories/new
+    about: Report security problems privately, not as an issue.
