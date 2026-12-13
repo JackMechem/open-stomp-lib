@@ -2,7 +2,7 @@
 
 Compares recordings of the same DI played through the pedal with different uploads against a reference (the
 original NAM model and IR rendered in software on the pedal's own dry input). The docs site draws its charts from
-`session2.json` directly (`docs/.vitepress/theme/Reamp.vue`, on the NAM & IR page); `build.py` makes a standalone
+`session2.json` directly (open-stomp-site's `.vitepress/theme/Reamp.vue`, on the NAM & IR page); `build.py` makes a standalone
 interactive page from the same data.
 
 ```sh

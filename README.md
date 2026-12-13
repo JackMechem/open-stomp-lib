@@ -4,11 +4,11 @@
 
 [![CI](https://github.com/JackMechem/open-stomp-lib/actions/workflows/ci.yml/badge.svg)](https://github.com/JackMechem/open-stomp-lib/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/JackMechem/open-stomp-lib)](https://github.com/JackMechem/open-stomp-lib/releases)
-[![Docs](https://img.shields.io/badge/docs-site-blue)](https://jackmechem.github.io/open-stomp-lib/)
+[![Docs](https://img.shields.io/badge/docs-site-blue)](https://open-stomp.dev/)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
 
 Version **0.8.0** · Rust and Python · Linux, macOS, Windows ·
-[Documentation](https://jackmechem.github.io/open-stomp-lib/) · [Changelog](CHANGELOG.md)
+[Documentation](https://open-stomp.dev/) · [Changelog](CHANGELOG.md)
 
 `open-stomp` speaks the pedal's USB-MIDI and Bluetooth MIDI protocol, which was reverse engineered from the
 vendor's *Stomp Manager* app. It reads and edits presets, follows everything happening on the pedal, and imports
@@ -28,7 +28,7 @@ The desktop editor [Open Stomp Manager](https://github.com/JackMechem/open-stomp
 
 Any pedal that shows up as USB `3962:2000` "JME STOMPBOX" is likely the same hardware. Tried the library with another pedal or
 firmware? Please send a [hardware report](https://github.com/JackMechem/open-stomp-lib/issues/new?template=hardware_report.yml).
-More on the [compatibility page](https://jackmechem.github.io/open-stomp-lib/compatibility).
+More on the [compatibility page](https://open-stomp.dev/compatibility).
 
 ## Features
 
@@ -107,7 +107,7 @@ while let Ok(update) = dev.recv() {
 ```
 
 Commands sent before the pedal is connected are refused, so edits wait for the sync to finish
-([connecting](https://jackmechem.github.io/open-stomp-lib/library/connecting)).
+([connecting](https://open-stomp.dev/library/connecting)).
 
 The same in Python:
 
@@ -150,7 +150,7 @@ better):
 | Closer to the original | 9% of the recording | **91%** |
 
 Cab IRs improve the same way: 2.1–5.2 dB rms from the full IR, against 5.3–16.1 dB for the official upload.
-See the [charts and the full measurements](https://jackmechem.github.io/open-stomp-lib/nam/).
+See the [charts and the full measurements](https://open-stomp.dev/nam/).
 
 ## Status
 
@@ -165,15 +165,15 @@ Writing bad data to a pedal could corrupt presets. Back them up before trying pr
 
 ## Documentation
 
-Everything is on the [documentation site](https://jackmechem.github.io/open-stomp-lib/) (sources in [`docs/`](docs/)):
+Everything is on the [documentation site](https://open-stomp.dev/) (sources in [`docs/`](docs/)):
 
 | | |
 |---|---|
-| [Library](https://jackmechem.github.io/open-stomp-lib/library/) | Rust and Python quick starts, guides to the engine, state, edits, presets and imports |
-| [Protocol](https://jackmechem.github.io/open-stomp-lib/protocol/) | Every MIDI CC and SysEx message, the record layouts, and how they were reverse engineered |
-| [NAM and IR research](https://jackmechem.github.io/open-stomp-lib/nam/) | How the pedal plays models and IRs, and the measurements on hardware |
-| [Open Stomp Manager](https://jackmechem.github.io/open-stomp-lib/manager/) | The desktop app built on this library |
-| [API reference](https://jackmechem.github.io/open-stomp-lib/api/open_stomp/) | rustdoc (`cargo doc --open` builds it locally) |
+| [Library](https://open-stomp.dev/library/) | Rust and Python quick starts, guides to the engine, state, edits, presets and imports |
+| [Protocol](https://open-stomp.dev/protocol/) | Every MIDI CC and SysEx message, the record layouts, and how they were reverse engineered |
+| [NAM and IR research](https://open-stomp.dev/nam/) | How the pedal plays models and IRs, and the measurements on hardware |
+| [Open Stomp Manager](https://open-stomp.dev/manager/) | The desktop app built on this library |
+| [API reference](https://open-stomp.dev/api/open_stomp/) | rustdoc (`cargo doc --open` builds it locally) |
 
 ## Contributing
 

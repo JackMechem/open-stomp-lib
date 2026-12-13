@@ -81,4 +81,4 @@ The Python package is built with every feature: the engine, Bluetooth and NAM co
 
 ## API docs
 
-The [Rust API reference](https://jackmechem.github.io/open-stomp-lib/api/open_stomp/) is built with all features on. Locally, `cargo doc --open` builds it with the features you have enabled.
+The [Rust API reference](https://open-stomp.dev/api/open_stomp/) is built with all features on. Locally, `cargo doc --open` builds it with the features you have enabled.

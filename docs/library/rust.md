@@ -116,4 +116,4 @@ cargo run --example ports                 # list MIDI ports, marking the pedal's
 
 - [Connecting to the pedal](/library/connecting) and [Reading pedal state](/library/state)
 - [Live edits](/library/live-edits) and [Presets and settings](/library/presets)
-- The [Rust API reference](https://jackmechem.github.io/open-stomp-lib/api/open_stomp/), or build it locally with `cargo doc --open`
+- The [Rust API reference](https://open-stomp.dev/api/open_stomp/), or build it locally with `cargo doc --open`

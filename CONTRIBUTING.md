@@ -7,7 +7,7 @@ captures, docs and testing on other hardware are all valuable.
 
 - **Report a bug or ask a question.** [Open an issue](https://github.com/JackMechem/open-stomp-lib/issues/new/choose).
 - **Test other hardware.** If you own a pedal or firmware version that isn't on the
-  [compatibility page](docs/compatibility.md) yet, tell us what works and what doesn't.
+  [compatibility page](https://open-stomp.dev/compatibility) yet, tell us what works and what doesn't.
 - **Answer an open question.** [open questions](docs/protocol/open-questions.md) lists what's still unknown about the
   protocol, and how each question could be answered.
 - **Improve the docs.** Fixes to unclear or wrong documentation are always welcome.
@@ -133,10 +133,11 @@ Keep pull requests focused: one change per pull request is easier to review than
 
 ## Documentation
 
-The docs are Markdown in `docs/`: `docs/library/`, `docs/protocol/` and `docs/nam/` become the Library, Protocol
-and NAM & IR sections of [open-stomp.dev](https://open-stomp.dev). The site is built in
-[open-stomp-site](https://github.com/JackMechem/open-stomp-site), which copies these pages in; to preview them, check
-it out next to this repository and follow its README (`pnpm install && pnpm dev`).
+The docs are Markdown here: `docs/library/` (the library and the Python bindings), `docs/protocol/` (the pedal's
+protocol) and `docs/nam/` (NAM and IR research), with their pictures in `docs/public/images/`. They're published on
+[open-stomp.dev](https://open-stomp.dev), which [open-stomp-site](https://github.com/JackMechem/open-stomp-site)
+builds from this repository and the others; its README says how to preview a change. The rustdoc API reference is at
+[open-stomp.dev/api](https://open-stomp.dev/api/open_stomp/) (`cargo doc --open` builds it locally).
 
 ## Releases
 

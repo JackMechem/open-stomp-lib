@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moved to open-stomp.dev</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://open-stomp.dev/">
+<script>
+  // The open-stomp library's docs moved to open-stomp.dev, with the same paths: /open-stomp-lib/library/python
+  // becomes https://open-stomp.dev/library/python. This page is also the 404 page, so every old address lands here.
+  (function () {
+    var p = location.pathname.replace(/^\/open-stomp-lib/, "").replace(/\.html$/, "").replace(/\/index$/, "/");
+    location.replace("https://open-stomp.dev" + (p || "/") + location.search + location.hash);
+  })();
+</script>
+<meta http-equiv="refresh" content="3; url=https://open-stomp.dev/">
+</head>
+<body>
+<p>These docs moved to <a href="https://open-stomp.dev/">open-stomp.dev</a>.</p>
+</body>
+</html>

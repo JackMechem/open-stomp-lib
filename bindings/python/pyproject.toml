@@ -19,7 +19,7 @@ dynamic = ["version"]
 
 [project.urls]
 Repository = "https://github.com/JackMechem/open-stomp-lib"
-Documentation = "https://jackmechem.github.io/open-stomp-lib/library/python"
+Documentation = "https://open-stomp.dev/library/python"
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
