@@ -175,6 +175,14 @@ fn upload_progress(payload: &[u8]) -> String {
     }
 }
 
+/// A chunk of an upload or of a slot being read back (subject "<command> upload" or "<command> read", value its
+/// progress), coalesced into one log row per transfer.
+fn transfer(ev: &mut Event, cmd: u8, payload: &[u8], read: bool) {
+    ev.subject = format!("{} {}", Cmd::label(cmd), if read { "read" } else { "upload" });
+    ev.value = upload_progress(payload);
+    ev.coalesce = key(&[ev.origin as u64, if read { 12 } else { 11 }, cmd as u64]);
+}
+
 pub fn preset_label(i: u8) -> String {
     format!("P{:02}", i as u16 + 1)
 }
@@ -585,32 +593,22 @@ impl DeviceState {
                     ev.subject = "User AMP deleted".into();
                     ev.value = format!("USER AMP {:02}", c.slot + 1);
                 } else if host_write {
-                    ev.subject = format!("{} upload", Cmd::label(cmd));
-                    ev.value = upload_progress(payload);
-                    ev.coalesce = key(&[ev.origin as u64, 11, cmd as u64]);
+                    transfer(ev, cmd, payload, false);
                 } else if chunk.is_some_and(|c| c.sub == amp_sub::READ_DATA) {
-                    ev.subject = format!("{} read", Cmd::label(cmd));
-                    ev.value = upload_progress(payload);
-                    ev.coalesce = key(&[ev.origin as u64, 12, cmd as u64]);
+                    transfer(ev, cmd, payload, true);
                 }
             }
             Some(Cmd::UserAmp) if dir == Dir::Read as u8 => {
                 if crate::upload::Chunk::parse(payload).is_some_and(|c| c.sub == crate::upload::amp_sub::READ_DATA) {
-                    ev.subject = format!("{} read", Cmd::label(cmd));
-                    ev.value = upload_progress(payload);
-                    ev.coalesce = key(&[ev.origin as u64, 12, cmd as u64]);
+                    transfer(ev, cmd, payload, true);
                 }
             }
             Some(Cmd::IrData) if host_write => {
-                ev.subject = format!("{} upload", Cmd::label(cmd));
-                ev.value = upload_progress(payload);
-                ev.coalesce = key(&[ev.origin as u64, 11, cmd as u64]);
+                transfer(ev, cmd, payload, false);
             }
             // reading a slot back (requests and replies)
             Some(Cmd::IrData) => {
-                ev.subject = format!("{} read", Cmd::label(cmd));
-                ev.value = upload_progress(payload);
-                ev.coalesce = key(&[ev.origin as u64, 12, cmd as u64]);
+                transfer(ev, cmd, payload, true);
             }
             Some(Cmd::Loop) if data => {
                 if payload.len() >= 4 {
