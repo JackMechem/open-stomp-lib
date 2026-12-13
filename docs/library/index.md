@@ -112,7 +112,7 @@ with Device() as dev:              # finds and connects to the pedal by itself
 
 **Reference**
 - [Feature flags](/library/features)
-- [Rust API (rustdoc)](https://jackmechem.github.io/open-stomp-lib/api/open_stomp/), or `cargo doc --open` locally
+- [Rust API (rustdoc)](https://open-stomp.dev/api/open_stomp/), or `cargo doc --open` locally
 - [Python API](/library/python-api)
 - [Changelog](/library/changelog)
 

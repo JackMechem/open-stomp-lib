@@ -9,9 +9,3 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 dist/
-# the docs site (docs/, VitePress): dependencies, build output, and the Open Stomp Manager pages copied in
-docs/node_modules/
-docs/.vitepress/cache/
-docs/.vitepress/dist/
-docs/manager/
-docs/library/changelog.md
