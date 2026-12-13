@@ -636,33 +636,26 @@ impl Engine {
 
     #[cfg(feature = "ble")]
     fn ble_event(&mut self, e: ble::Event) {
+        // the link's input, loss and refusal matter only while the connection is the Bluetooth one
+        let on_ble = self.conn.as_ref().is_some_and(|c| matches!(c.link, Link::Ble));
         match e {
             ble::Event::Ports(p) => {
                 self.ble_ports = p;
                 self.scan();
             }
-            ble::Event::Input(bytes) => {
-                if self.conn.as_ref().is_some_and(|c| matches!(c.link, Link::Ble)) {
-                    self.input(&bytes);
-                }
+            ble::Event::Input(bytes) if on_ble => self.input(&bytes),
+            ble::Event::Lost(why) if on_ble => match why {
+                Some(why) => self.disconnect(&format!("Bluetooth connection lost: {why}")),
+                None => self.disconnect("Bluetooth connection lost"),
+            },
+            ble::Event::Blocked(why) if on_ble => {
+                self.ble_blocked = true;
+                self.disconnect_quiet();
+                self.emit(Update::Status(Status::Disconnected));
+                self.emit_progress();
+                self.info(why, true);
             }
-            ble::Event::Lost(why) => {
-                if self.conn.as_ref().is_some_and(|c| matches!(c.link, Link::Ble)) {
-                    match why {
-                        Some(why) => self.disconnect(&format!("Bluetooth connection lost: {why}")),
-                        None => self.disconnect("Bluetooth connection lost"),
-                    }
-                }
-            }
-            ble::Event::Blocked(why) => {
-                if self.conn.as_ref().is_some_and(|c| matches!(c.link, Link::Ble)) {
-                    self.ble_blocked = true;
-                    self.disconnect_quiet();
-                    self.emit(Update::Status(Status::Disconnected));
-                    self.emit_progress();
-                    self.info(why, true);
-                }
-            }
+            ble::Event::Input(_) | ble::Event::Lost(_) | ble::Event::Blocked(_) => {}
             ble::Event::Note(text) => self.info(text, false),
             ble::Event::Unavailable(why) => {
                 self.ble = None;
