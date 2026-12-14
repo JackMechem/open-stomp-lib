@@ -6,6 +6,10 @@ All notable changes to `open-stomp`. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Internal cleanup, no change in behaviour or in the public API: the user-slot check, the upload / read-back log
+  rows and the Bluetooth link's events each written once.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added

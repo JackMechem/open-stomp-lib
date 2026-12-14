@@ -314,9 +314,7 @@ impl Device {
         normalise: bool,
     ) -> Result<crate::nam::Converted, Box<dyn std::error::Error + Send + Sync>> {
         let path = path.as_ref();
-        if slot >= upload::USER_SLOTS {
-            return Err(Box::new(UploadError::Slot(slot)));
-        }
+        upload::check_slot(slot)?;
         let mut model = crate::nam::Model::load(path)?;
         let mut converted =
             crate::nam::convert::convert_measured(&mut model, &crate::nam::convert::excitation(), measure);
@@ -330,9 +328,7 @@ impl Device {
 
     /// Delete user AMP `slot` and re-read its info, like the official app.
     pub fn delete_user_amp(&self, slot: u8) -> Result<(), UploadError> {
-        if slot >= upload::USER_SLOTS {
-            return Err(UploadError::Slot(slot));
-        }
+        upload::check_slot(slot)?;
         self.write(vec![upload::user_amp_delete(slot), req::user_amp(slot)]);
         Ok(())
     }
@@ -342,9 +338,7 @@ impl Device {
     /// The official app has no rename; this was confirmed on the pedal (the slot's response is
     /// unchanged within 0.1 dB, docs/protocol/uploads.md). Names are cut to 31 characters.
     pub fn rename_user_amp(&self, slot: u8, name: &str) -> Result<(), UploadError> {
-        if slot >= upload::USER_SLOTS {
-            return Err(UploadError::Slot(slot));
-        }
+        upload::check_slot(slot)?;
         self.write(vec![UserAmpInfo::new(slot, name, 1.0).write_frame(), req::user_amp(slot)]);
         Ok(())
     }
@@ -367,9 +361,7 @@ impl Device {
     /// [`Device::rename_user_amp`]. Names are cut to 31 characters; the official app's imports use
     /// at most 16 ([`crate::ir::slot_name`]).
     pub fn rename_user_ir(&self, slot: u8, name: &str) -> Result<(), UploadError> {
-        if slot >= upload::USER_SLOTS {
-            return Err(UploadError::Slot(slot));
-        }
+        upload::check_slot(slot)?;
         self.write(vec![upload::user_ir_name(slot, name), req::ir_slot(slot)]);
         Ok(())
     }
@@ -400,9 +392,7 @@ impl Device {
         method: crate::ir::Method,
     ) -> Result<crate::ir::ConvertedIr, Box<dyn std::error::Error + Send + Sync>> {
         let path = path.as_ref();
-        if slot >= upload::USER_SLOTS {
-            return Err(Box::new(UploadError::Slot(slot)));
-        }
+        upload::check_slot(slot)?;
         let converted = crate::ir::convert_with(&crate::ir::Wav::load(path)?, method);
         self.import_user_ir(slot, &crate::ir::slot_name(path), &converted.data)?;
         Ok(converted)
@@ -411,18 +401,14 @@ impl Device {
     /// Ask the pedal for user AMP `slot`'s model data (0–9). The 61 replies arrive as
     /// [`Update::Message`]s (`0x58`, `dir` 2); collect them with an [`upload::Reassembler`].
     pub fn read_user_amp(&self, slot: u8) -> Result<(), UploadError> {
-        if slot >= upload::USER_SLOTS {
-            return Err(UploadError::Slot(slot));
-        }
+        upload::check_slot(slot)?;
         self.write(upload::user_amp_read(slot));
         Ok(())
     }
 
     /// Ask for user IR `slot`'s data, like [`Device::read_user_amp`] (replies are `0x10`, `dir` 2).
     pub fn read_user_ir(&self, slot: u8) -> Result<(), UploadError> {
-        if slot >= upload::USER_SLOTS {
-            return Err(UploadError::Slot(slot));
-        }
+        upload::check_slot(slot)?;
         self.write(upload::user_ir_read(slot));
         Ok(())
     }
@@ -650,33 +636,26 @@ impl Engine {
 
     #[cfg(feature = "ble")]
     fn ble_event(&mut self, e: ble::Event) {
+        // the link's input, loss and refusal matter only while the connection is the Bluetooth one
+        let on_ble = self.conn.as_ref().is_some_and(|c| matches!(c.link, Link::Ble));
         match e {
             ble::Event::Ports(p) => {
                 self.ble_ports = p;
                 self.scan();
             }
-            ble::Event::Input(bytes) => {
-                if self.conn.as_ref().is_some_and(|c| matches!(c.link, Link::Ble)) {
-                    self.input(&bytes);
-                }
+            ble::Event::Input(bytes) if on_ble => self.input(&bytes),
+            ble::Event::Lost(why) if on_ble => match why {
+                Some(why) => self.disconnect(&format!("Bluetooth connection lost: {why}")),
+                None => self.disconnect("Bluetooth connection lost"),
+            },
+            ble::Event::Blocked(why) if on_ble => {
+                self.ble_blocked = true;
+                self.disconnect_quiet();
+                self.emit(Update::Status(Status::Disconnected));
+                self.emit_progress();
+                self.info(why, true);
             }
-            ble::Event::Lost(why) => {
-                if self.conn.as_ref().is_some_and(|c| matches!(c.link, Link::Ble)) {
-                    match why {
-                        Some(why) => self.disconnect(&format!("Bluetooth connection lost: {why}")),
-                        None => self.disconnect("Bluetooth connection lost"),
-                    }
-                }
-            }
-            ble::Event::Blocked(why) => {
-                if self.conn.as_ref().is_some_and(|c| matches!(c.link, Link::Ble)) {
-                    self.ble_blocked = true;
-                    self.disconnect_quiet();
-                    self.emit(Update::Status(Status::Disconnected));
-                    self.emit_progress();
-                    self.info(why, true);
-                }
-            }
+            ble::Event::Input(_) | ble::Event::Lost(_) | ble::Event::Blocked(_) => {}
             ble::Event::Note(text) => self.info(text, false),
             ble::Event::Unavailable(why) => {
                 self.ble = None;

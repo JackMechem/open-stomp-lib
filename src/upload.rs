@@ -47,11 +47,14 @@ impl std::fmt::Display for UploadError {
 
 impl std::error::Error for UploadError {}
 
+/// A user slot number (0–9).
+pub(crate) fn check_slot(slot: u8) -> Result<(), UploadError> {
+    if slot >= USER_SLOTS { Err(UploadError::Slot(slot)) } else { Ok(()) }
+}
+
 /// Check a slot and model data before uploading.
 pub fn check(slot: u8, data: &[f32]) -> Result<(), UploadError> {
-    if slot >= USER_SLOTS {
-        return Err(UploadError::Slot(slot));
-    }
+    check_slot(slot)?;
     if data.len() != UPLOAD_FLOATS {
         return Err(UploadError::Length(data.len()));
     }
