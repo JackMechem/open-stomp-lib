@@ -108,6 +108,7 @@ dev.set_head(m, state.live.module(m).model, False)
 - **`order`:** all eight effect modules, GATE included, each exactly once, in signal order. LOOPER and DRUM always follow the chain.
 - **Rust** takes module indices (`&[u8]`, see the [index table](#module-indices)) and ignores an invalid order (check with `records::valid_chain`). **Python** takes a list of `Module`s and raises `ValueError` for an invalid one.
 - **On the wire:** a SysEx `0x0D` write through the queue. The pedal answers with a reply carrying the order it now uses (not an ack), and `DeviceState` updates `live.chain` from it.
+- **Drags:** a chain write still waiting in the queue is replaced by a newer one, so a UI can send the order on every move.
 - **Moves made on the pedal** send a `0x0D` notification; the engine follows it with a read (`req::chain()`), so `state.live.chain` stays current.
 - **Storing it:** like other live edits it is lost on a preset change; saving the preset stores it (`Preset::chain`).
 - **Confirmed** by probing a pedal (V1.1.1, USB) and checked on its display.

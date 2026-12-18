@@ -5,7 +5,7 @@ How to store presets on the pedal, rename them, and change the global settings, 
 ## Back up first
 
 ::: warning Writes overwrite the pedal
-`save_preset` and `write_settings` overwrite what is stored on the pedal. They match the official app byte for byte but haven't been run on hardware from this library yet, so keep your presets before you experiment.
+`save_preset` and `write_settings` overwrite what is stored on the pedal. They match the official app byte for byte, and preset writes have been checked on the pedal, but they replace what is stored, so keep your presets before you experiment.
 :::
 
 - **Back up:** after the sync, every stored preset is in `state.presets`; keep those `Preset`s (or their `to_raw()` bytes). The Python example `shell.py` has `backup FILE`, which writes every read preset and the settings to a JSON file.

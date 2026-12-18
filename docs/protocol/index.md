@@ -5,14 +5,15 @@ implementing the protocol yourself, or want to know how it was reverse engineere
 
 ::: info Firmware tested
 Everything here was captured on a Dual Stomp Lite on firmware **V1.1.1** with Stomp Manager 1.0.2, unless a page
-says otherwise. The [open-stomp library](/library/) implements all of it.
+says otherwise. The [open-stomp library](/library/) implements everything confirmed here except the `0x16` delete-IR write and the
+`0x18` looper record write.
 :::
 
 ## The device
 
 | | |
 |---|---|
-| Product | SORAN Dual Stomp Lite; the Strich Master Tone is identical (see [Compatibility](/compatibility)) |
+| Product | SORAN Dual Stomp Lite. The Dual Stomp, the Tiny Stomp and the Strich Master Tone identify the same way and speak the same protocol (see [Compatibility](/compatibility)) |
 | USB IDs | VID **`0x3962`**, PID **`0x2000`** |
 | USB strings | Manufacturer `SORAN`, product **`JME STOMPBOX`**, serial = a date-like string |
 | USB speed | High-speed (480 Mb/s) |

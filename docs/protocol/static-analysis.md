@@ -353,7 +353,7 @@ Symbol and string dumps are in `extracted/native/` (`*_nm.txt`, `*_nm_demangled.
 ### nux_plugins
 
 JUCE audio-file utility; not protocol. Imported IR audio is resampled/converted to a 48 kHz WAV, then the float
-samples are sent to Dart for upload ([official IR converter](/protocol/uploads#official-ir-converter)).
+samples are sent to Dart for upload ([official IR converter](/nam/#under-the-hood)).
 
 | Layer | Contents |
 |---|---|
@@ -367,7 +367,7 @@ Accelerate, IOKit and CoreMIDI are linked only through JUCE.
 
 ### imagelib
 
-The disguised NAM loader ([official NAM converter](/protocol/uploads#official-nam-converter)).
+The disguised NAM loader ([official NAM converter](/nam/#under-the-hood)).
 
 | Layer | Contents |
 |---|---|

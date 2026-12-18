@@ -65,12 +65,16 @@ This connects to the pedal, waits for the startup sync, turns the active preset'
 from open_stomp import Device, DeviceState, Module
 
 state = DeviceState()
+synced = False
 with Device() as dev:                         # finds and connects to the pedal by itself
     for u in dev:                             # blocks; Ctrl-C to stop
         ev = state.feed(u)                    # applies messages, resets on reconnect
         if ev and ev.category != "protocol" and not ev.redundant:
             print(ev)                         # AMP      Mar J800 · GAIN = 64
-        if u.kind == "sync" and u.total == 0 and state.current is not None:
+        if u.kind == "reset":
+            synced = False
+        elif u.kind == "sync" and u.total == 0 and not synced and state.firmware:
+            synced = True
             dev.set_param(Module.AMP, 0, 100) # turn the active preset's gain up
 ```
 

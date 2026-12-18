@@ -1,6 +1,6 @@
 # open-stomp
 
-**An open-source library for the SORAN Dual Stomp Lite guitar pedal.**
+**An open-source library for SORAN's Dual Stomp Lite, Dual Stomp and Tiny Stomp guitar pedals (on SORAN's own firmware).**
 
 [![CI](https://github.com/JackMechem/open-stomp-lib/actions/workflows/ci.yml/badge.svg)](https://github.com/JackMechem/open-stomp-lib/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/JackMechem/open-stomp-lib)](https://github.com/JackMechem/open-stomp-lib/releases)
@@ -158,7 +158,8 @@ See the [charts and the full measurements](https://open-stomp.dev/nam/).
 |---|---|
 | Live control, state tracking, startup sync | Verified on hardware (USB and Bluetooth) |
 | NAM and IR import (optimised and official) | Verified on hardware |
-| Preset save/rename, settings writes | Byte-identical to the official app; not yet run on hardware |
+| Preset save | Verified on hardware (USB and Bluetooth) |
+| Preset rename, settings writes | Byte-identical to the official app; rename not yet run on hardware, settings writes only with unchanged values |
 | LSTM / ConvNet NAM models | Not supported yet |
 
 Writing bad data to a pedal could corrupt presets. Back them up before trying preset or settings writes.

@@ -10,7 +10,7 @@ The `open-stomp` crate's Cargo features: what each one adds, what it pulls in, a
 | `ble` | On | Bluetooth LE MIDI: the engine also finds and connects to the pedal wirelessly ([Bluetooth](/library/connecting#bluetooth)). Turns on `device` | [`btleplug`](https://crates.io/crates/btleplug) (CoreBluetooth, BlueZ, WinRT), `tokio`, `futures-util`, `uuid` |
 | `nam` | On | `open_stomp::nam`: load, run and convert `.nam` models; `ir::convert_optimised` and `ir::Method::Optimised`; `Device::import_nam_file*` | `serde_json`, `rustfft` |
 
-Without any of them you get the protocol layer alone: parsing, building and state tracking, with no I/O and no dependencies.
+Without any of them you get the protocol layer alone: parsing, building and state tracking, with no MIDI I/O (only `ir` reads WAV files) and no dependencies.
 
 ## Choosing features
 
@@ -50,6 +50,7 @@ open-stomp = { git = "https://github.com/JackMechem/open-stomp-lib", tag = "v0.8
 | `Device::import_nam_file*` | | | With `nam` | With `nam` |
 | `Device::import_ir_file` default | | | Official conversion (optimised with `nam`) | Same |
 | Bluetooth pedal | | | | Yes |
+| `ble::Ble` (the Bluetooth link, also for other devices) | | | | Yes |
 
 - **`Config::bluetooth`** exists with or without `ble`, but is ignored without it.
 - **`Device::import_ir_file`** uses the optimised conversion when `nam` is on, and the official one otherwise.

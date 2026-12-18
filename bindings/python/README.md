@@ -1,19 +1,24 @@
 # open-stomp (Python)
 
-Python bindings for [open-stomp](https://github.com/JackMechem/open-stomp-lib), the library for the **SORAN Dual
-Stomp Lite** guitar pedal over USB-MIDI. The Rust library is compiled in (PyO3), so you get the same tested protocol
+Python bindings for [open-stomp](https://github.com/JackMechem/open-stomp-lib), the library for SORAN's **Dual
+Stomp Lite**, **Dual Stomp** and **Tiny Stomp** guitar pedals (on SORAN's own firmware) over USB-MIDI and Bluetooth
+LE MIDI. The Rust library is compiled in (PyO3), so you get the same tested protocol
 code, state tracking and connection engine, with no Python dependencies.
 
 ```python
 from open_stomp import Device, DeviceState, Module
 
 state = DeviceState()
+synced = False
 with Device() as dev:                 # finds and connects to the pedal by itself
     for u in dev:                     # blocks; Ctrl-C to stop
         ev = state.feed(u)            # applies messages, resets on reconnect
         if ev and ev.category != "protocol" and not ev.redundant:
             print(ev)                 # AMP      Mar J800 · GAIN = 64
-        if u.kind == "sync" and u.total == 0 and state.current is not None:
+        if u.kind == "reset":
+            synced = False
+        elif u.kind == "sync" and u.total == 0 and not synced and state.firmware:
+            synced = True
             dev.set_param(Module.AMP, 0, 100)   # turn the active preset's gain up
 ```
 
@@ -37,7 +42,7 @@ Or download a wheel from the repository's [Releases](https://github.com/JackMech
 
 The **[Python guide](https://open-stomp.dev/library/python)** covers the
 engine, state tracking, editing, saving presets and settings, the catalogue, your own MIDI transport, capture replay
-and testing. The [protocol docs](https://github.com/JackMechem/open-stomp-lib/tree/main/docs) describe the pedal
+and testing. The [protocol docs](https://open-stomp.dev/protocol/) describe the pedal
 itself.
 
 ## Development

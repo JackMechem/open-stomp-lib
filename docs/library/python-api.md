@@ -57,6 +57,9 @@ Submodules are real modules, so `import open_stomp.midi` and `from open_stomp.mi
 - **`nam::optimise`:** the optimiser's `Options`, `optimise`, `simulate` (use `measure="optimised"`).
 - **`nam::convert` extras:** `convert_optimised` with progress, `upload_data`, `pedal_irs`, `official_app_locations`.
 - **`blemidi`**, `Device::spawn_with_waker`, the `Command` enum, `state::chain_label`, `ir::app_gain`, `ir::slot_name`.
+- **Bluetooth extras:** `is_bluez_port`, `BLE_PORT_SUFFIX` and the `ble` module.
+- **Queue retries:** `queue::READ_RETRIES` and `Done::retried`.
+- **Low-level names:** `midi::Cmd`, `midi::Dir` and `midi::short_request` (Python's `frame()` takes plain numbers), `records::valid_chain`, `CHAIN_LEN`, `param_count`, `name_bytes`, `nam::convert::PEDAL_TAPS`, `upload::amp_sub::READ_DATA`, and the `ir::Wav` type (Python has `load_wav` and `save_wav`).
 
 ### Only in Python
 

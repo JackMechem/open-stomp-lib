@@ -1,6 +1,6 @@
 # Overview
 
-`open-stomp` is a Rust library, with Python bindings, for controlling the SORAN Dual Stomp Lite guitar pedal over USB-MIDI and Bluetooth. This section is for developers writing their own tools; for the desktop editor built on it, see [Open Stomp Manager](/manager/).
+`open-stomp` is a Rust library, with Python bindings, for controlling SORAN's Dual Stomp Lite, Dual Stomp and Tiny Stomp guitar pedals, on SORAN's own firmware, over USB-MIDI and Bluetooth. This section is for developers writing their own tools; for the desktop editor built on it, see [Open Stomp Manager](/manager/).
 
 ## What it does
 
@@ -21,7 +21,7 @@ The crate has three layers. Only the device engine talks to the pedal.
 |---|---|---|---|
 | **Protocol** | `pack`, `midi`, `catalog`, `records`, `state`, `queue`, `upload`, `capture`, `ir`, `blemidi` | None (`ir` reads WAV files); no dependencies | Always on |
 | **NAM** | `nam` (and the optimised IR conversion in `ir`) | Reads files | `nam` |
-| **Device engine** | `device` | MIDI (midir), Bluetooth LE (btleplug) | `device`, `ble` |
+| **Device engine** | `device`, `ble` | MIDI (midir), Bluetooth LE (btleplug) | `device`, `ble` |
 
 The protocol layer is pure: the same bytes always give the same result. That is why the capture logs in `captures/logs/` can serve as test vectors for all of it.
 
@@ -40,8 +40,9 @@ The protocol layer is pure: the same bytes always give the same result. That is 
 | [`blemidi`](https://github.com/JackMechem/open-stomp-lib/blob/main/src/blemidi.rs) | none | BLE-MIDI packet framing | |
 | [`nam`](https://github.com/JackMechem/open-stomp-lib/blob/main/src/nam/mod.rs) | files | `.nam` loading and inference (a NeuralAmpModelerCore port), the NAM → pedal converter | [NAM & IR research](/nam/) |
 | [`device`](https://github.com/JackMechem/open-stomp-lib/blob/main/src/device.rs) | MIDI | `Device`: hotplug scan, auto-connect, startup sync, edits, uploads, replay | |
+| [`ble`](https://github.com/JackMechem/open-stomp-lib/blob/main/src/ble.rs) | Bluetooth | The engine's Bluetooth LE MIDI link; `Ble::spawn_for` runs it for other BLE-MIDI devices | [SysEx framing](/protocol/sysex) |
 
-The crate root re-exports the everyday types: `Module`, `Msg`, `Assembler`, `Preset`, `Settings`, `DeviceState`, `Event`, `Category`, `Origin`, plus `is_stomp_port`, `is_ble_port`, `BLE_PORT_SUFFIX` and `USB_ID`.
+The crate root re-exports the everyday types: `Module`, `Msg`, `Assembler`, `Preset`, `Settings`, `DeviceState`, `Event`, `Category`, `Origin`, plus `is_stomp_port`, `is_ble_port`, `is_bluez_port`, `BLE_PORT_SUFFIX` and `USB_ID`.
 :::
 
 ## Rust or Python
@@ -124,7 +125,8 @@ Tested on the Dual Stomp Lite, Dual Stomp and Tiny Stomp (V1.1.1) and the Strich
 |---|---|
 | Live control, state tracking, startup sync | Verified on hardware (USB and Bluetooth) |
 | NAM and IR import (optimised and official) | Verified on hardware |
-| Preset save and rename, settings writes | Byte-identical to the official app; not yet run on hardware from this library |
+| Preset save | Verified on hardware (USB and Bluetooth) |
+| Preset rename, settings writes | Byte-identical to the official app; rename not yet run on hardware, settings writes only with unchanged values |
 | LSTM and ConvNet NAM models | Not supported yet |
 
 ::: warning Back up before writing

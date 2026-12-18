@@ -5,7 +5,7 @@ How to load and run `.nam` models with the `nam` feature, convert them into the 
 ## The `nam` feature
 
 - **On by default.** It adds `open_stomp::nam` and the optimised IR conversion (`ir::convert_optimised`), and pulls in `serde_json` and `rustfft`.
-- **Models supported:** WaveNet models, plain or inside a `SlimmableContainer` (NAM 0.5 "classic" and 0.7 files). LSTM and ConvNet models are not supported yet; loading one gives `NamError::Unsupported`.
+- **Models supported:** WaveNet models, plain or inside a `SlimmableContainer` (NAM 0.5 "classic" and 0.7 files; for a container, its last, full-size submodel, as NeuralAmpModelerCore does). LSTM and ConvNet models are not supported yet; loading one gives `NamError::Unsupported`.
 - **Python:** always built in, as `open_stomp.nam` and `open_stomp.ir`.
 
 To import straight into a slot, `Device::import_nam_file` does everything on this page in one call ([User AMP and IR slots](/library/uploads#import-a-file)).

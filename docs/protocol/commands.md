@@ -42,7 +42,7 @@ F0 00 21 7A 00 F7               version
 70 19 00                        drum
 70 09 00 <0..9>       ×10       user IR slots
 F0 00 21 7A 60 F7               product name
-70 58 00 <slot 0..9>  ×10       user AMP (NAM) slot info
+70 58 00 <12 B>       ×10       user AMP (NAM) slot info: packed header 00 <slot 0..9> 04 00*9
 70 0B 00 <active> 00*13         the active preset first
 70 0C 00 00*14                  edit buffer
 70 18 00                        looper

@@ -160,7 +160,7 @@ For an IR slot, call `read_user_ir` and match `Cmd::IrData` with `upload::IR_DAT
 
 ## Errors
 
-The upload calls check the slot and the data before sending anything.
+The upload calls check the slot and the data before sending anything. Python's `Device.import_nam_file` converts the model first, so a bad slot is reported only after the conversion.
 
 | Rust `UploadError` | Cause | Python |
 |---|---|---|

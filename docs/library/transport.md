@@ -103,12 +103,12 @@ The framing and command details are in [SysEx framing](/protocol/sysex) and [Com
 | `pop()` | `pop()` | The next message to send, if nothing is in flight |
 | `sent(r, now)` | `sent(r, at=None)` | Record that `r` went out; it is in flight until answered or timed out |
 | `on_message(&msg)` | `on_message(data)` | Feed a complete incoming message; returns the `Done` it answers, if any |
-| `expire(now)` | `expire(at=None)` | Expire the in-flight request if it waited too long; returns its `Done` |
+| `expire(now)` | `expire(at=None)` | Expire the in-flight request if it waited too long. A read with retries left goes back to the front of the queue (`retried`); otherwise the queue moves on. Returns its `Done` |
 | `progress()` | `progress` | `(done, total)` of the sync; `(0, 0)` when none is running |
 | `in_flight()`, `len()`, `is_empty()`, `clear()` | `in_flight`, `len(q)`, `is_empty`, `clear()` | Inspect or drop the queue |
 
 - **`Request`:** `bytes()`, `expect()` (what answers it; `None` for CCs/PCs), `is_sync()`.
-- **`Done`:** `request` and `answered` (`false` = timed out).
+- **`Done`:** `request`, `answered` (`false` = timed out) and `retried` (timed out, but queued to be asked again: not finished yet). A read is asked again up to `queue::READ_RETRIES` (2) times; a write is never sent twice. Python's `Done` has no `retried` yet.
 - **Python times** are seconds since the queue was created (`None` = now), so tests can drive timeouts without sleeping.
 
 ## Read requests
@@ -139,7 +139,7 @@ The pedal takes request parameters from the padding bytes: a bare `0x0C` request
 | `Short { kind, payload }` | `"short"`: `short_kind`, `payload` | Short frame: `0x00`/`0x10` version, `0x60` product |
 | `Other(bytes)` | `"other"`: `payload` | Anything else |
 
-Also in `midi`: `frame(cmd, dir, payload)` builds a vendor SysEx frame, `hex(bytes)` formats bytes, `Cmd` and `Dir` name the command and direction bytes, and `MFR` / `UID` are the header constants. `pack::pack` / `unpack` handle the 8-in-7 packing of records.
+Also in `midi`: `frame(cmd, dir, payload)` builds a vendor SysEx frame, `hex(bytes)` formats bytes, `Cmd` and `Dir` name the command and direction bytes (Rust only), and `MFR` / `UID` are the header constants. `pack::pack` / `unpack` handle the 8-in-7 packing of records.
 
 ## Bluetooth LE MIDI
 
@@ -151,6 +151,8 @@ The pedal speaks exactly the USB-MIDI protocol over Bluetooth, framed as BLE-MID
 | `blemidi::Decoder::push(&packet)` | Decode a packet into whole messages (SysEx across packets, running status) |
 | `SERVICE`, `CHARACTERISTIC` | The standard BLE-MIDI GATT service and characteristic |
 | `MIN_PACKET` | 20: the payload size every BLE link supports |
+
+The engine's Bluetooth link itself is `ble::Ble` (Rust only, feature `ble`). `Ble::spawn_for(client, accepts, events)` runs it for other BLE-MIDI devices: it scans, lists the devices whose advertised name `accepts` takes as `"<name> (Bluetooth)"` ports, connects with `connect(port)`, and sends whole messages 15 ms apart with `send(msgs)`. What happens arrives through the `events` callback as `ble::Event`: `Ports`, `Input`, `Lost`, `Blocked`, `Note` and `Unavailable`. The engine's own link takes only the stock pedal's names (`is_stomp_port`).
 
 ## Building from scratch
 
