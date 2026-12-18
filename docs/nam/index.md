@@ -130,7 +130,7 @@ input ──► G1 ──► f ──► G2 ──► output
 |---|---|---|
 | Upload | 2048 floats: two 1024-tap filters | 2048 samples at 48 kHz |
 | What the pedal plays | **512 taps** of each filter | **First 384 samples** (8 ms) |
-| Official app | Two measurements → minimum-phase filters | First 2048 samples of the file, as they are |
+| Official app | Two measurements → minimum-phase filters | First 2048 samples of the file, reversed and scaled |
 | open-stomp | Filters fitted through a pedal simulation | 384-tap filter fitted to the whole IR |
 | Conversion time | About a minute (official algorithm: about 4 s) | About half a second |
 
@@ -179,7 +179,7 @@ The reverse-engineering and the algorithms, for developers.
 :::
 
 ::: details The official NAM converter, run headless
-- The app's converter runs outside the app: `tools/namconv/` in the [open-stomp-manager](https://github.com/JackMechem/open-stomp-manager) repo (`nam-re` branch).
+- The app's converter runs outside the app: `tools/namconv/` in the [open-stomp-manager](https://github.com/JackMechem/open-stomp-manager) repo.
 - It loads `imagelib.framework` from the installed app and calls `ImageUtility::loadNamFile` by address. The C++ API isn't exported, but the symbol table names everything and `__TEXT` starts at 0.
 - It waits for the end callback and dumps every buffer. No pedal is involved.
 - For both test files (`FNDR BFSR VB Edge WRM2 CAB FREE.nam` and `Jcm800.nam`) its output is **byte-identical** to the captured upload, intermediate buffers included.

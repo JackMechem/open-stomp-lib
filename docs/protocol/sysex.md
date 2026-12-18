@@ -76,7 +76,9 @@ The pedal handles one SysEx request at a time.
 1. Send one request or write.
 2. Wait for its `02` reply or `03` ack (see the exceptions above) before sending the next SysEx frame.
 3. Give up after **1 s** and move on. The app's sender has a 1000 ms timeout and a mutex
-   ([static analysis](/protocol/static-analysis#nep-frame)).
+   ([static analysis](/protocol/static-analysis#nep-frame)). open-stomp asks a read that got no reply again, up to
+   twice (`queue::READ_RETRIES`), before moving on: over Bluetooth a reply is lost now and then. Writes are never sent
+   twice.
 
 - **CCs and PCs** have no reply and need no queue, but keep them in order with queued SysEx writes.
 - **Official app over USB:** CCs ≥ 11 ms apart, typically 16 ms (one per UI frame).
@@ -149,7 +151,7 @@ pub fn unpack(midi: &[u8]) -> Vec<u8> {
 ```
 
 ```python [Python]
-# tools/decode/unpack.py
+# the same as open-stomp-manager's tools/decode/unpack.py (unpack_bytes)
 def unpack(midi: bytes) -> bytes:
     bits = "".join(format(b & 0x7F, "07b")[::-1] for b in midi)
     return bytes(int(bits[i:i+8][::-1], 2) for i in range(0, len(bits) - 7, 8))
@@ -228,6 +230,12 @@ With **Wireless** on, the pedal speaks the same protocol over BLE-MIDI. Only the
 - **Pad read requests like the app.** The `0x0C` read must carry its 14 zero bytes: the pedal takes request parameters
   from those bytes, and a bare request makes it read whatever the previous message left in its buffer. Seen over BLE
   as empty or truncated replies.
+- **Slider drags:** open-stomp sends a CC that only changes the value of the CC queued just before it in that CC's
+  place, so a fast drag can't build a backlog behind the 15 ms pacing.
+- **Linux, BlueZ's MIDI plugin:** the plugin can claim the pedal's BLE-MIDI service, and BlueZ then refuses writes from
+  other apps (`org.bluez.Error.NotAuthorized`). open-stomp then sends through the ALSA port the plugin makes for the
+  pedal (`JME STOMPBOX Bluetooth`), still 15 ms apart, and keeps receiving through its own subscription
+  ([Bluetooth](/library/connecting#bluetooth)).
 - **Why pace:** the pedal's BLE module feeds the DSP over a serial link (AT commands over UART, per the
   [firmware strings](/protocol/static-analysis#firmware)).
 

@@ -149,7 +149,7 @@ amidi -p hw:2,0,0 -S 'B1 01 40'   ;   amidi -p hw:2,0,0 -S 'B1 01 00'
 ```
 
 - **Port matching:** match `JME` in the port name. The official app uses the regexes `.*JME.*` and `.*SORAN AMPEY.*`;
-  `open_stomp::is_stomp_port` does the same.
+  `open_stomp::is_stomp_port` matches `JME`, `SORAN` or `STOMPBOX` anywhere in the name, ignoring case.
 - **Other tools:** `aseqdump` (sequencer view), or `usbmon` + Wireshark for bus-level captures.
 - **SysEx delivery:** with `midir`, enable `ignore(Ignore::None)` so SysEx is delivered whole. Raw ALSA rawmidi gives
   you full control over SysEx buffering.

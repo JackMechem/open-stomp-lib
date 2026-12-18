@@ -46,7 +46,7 @@ with Device() as dev:      # the engine starts at once
 | `client_name` | `client_name` | `"Open Stomp"` | MIDI client name shown by the OS (ALSA sequencer, CoreMIDI) |
 | `auto_connect` | `auto_connect` | `true` | Connect to the first pedal-looking port, and again after it is replugged |
 | `sync` | `sync` | `true` | May send anything at all (startup reads and edits). `false` = [listen only](#listen-only-mode) |
-| `reply_timeout` | `reply_timeout` | 1 s (`1.0`) | How long a SysEx request waits for its reply or ack before the queue moves on |
+| `reply_timeout` | `reply_timeout` | 1 s (`1.0`) | How long a SysEx request waits for its reply or ack. A read with no reply is asked again (up to twice); after that, or for a write, the queue moves on |
 | `scan_interval` | `scan_interval` | 1.5 s (`1.5`) | Port rescan period (hotplug detection) |
 | `bluetooth` | `bluetooth` | `true` | Also look for the pedal over [Bluetooth](#bluetooth) (Rust: needs feature `ble`, ignored without it) |
 
@@ -211,6 +211,7 @@ With the pedal's **Wireless** setting on, the engine also scans for it over Blue
 - **Port:** a pedal in range is listed in `Update::Ports` as `"JME STOMPBOX (Bluetooth)"` (`is_ble_port(name)`, `BLE_PORT_SUFFIX`). From there it works like a USB port: `connect`, sync, edits, uploads.
 - **Auto-connect** prefers USB, and moves to USB when the pedal is plugged in while connected over Bluetooth.
 - **Dropped link:** the engine reports "Bluetooth connection lost", and auto-connect reconnects once the pedal advertises again.
+- **Linux with BlueZ's MIDI plugin** (Ubuntu, NixOS and others): the plugin claims the pedal, and BlueZ refuses writes from other apps (`org.bluez.Error.NotAuthorized`). The engine then sends through the MIDI port the plugin makes for the pedal (`"JME STOMPBOX Bluetooth"`, `is_bluez_port(name)`), still 15 ms apart, and receives as before. If that port can't be found, the engine says so and stops reconnecting over Bluetooth until you pick a port. The fix is to start `bluetoothd` with `--noplugin=midi` ([troubleshooting](/manager/troubleshooting#bluetooth-on-linux)). Auto-connect never takes that port for a USB connection.
 - **Turn it off:** `Config { bluetooth: false, .. }` or `Device(bluetooth=False)`.
 
 Differences from USB:
@@ -219,7 +220,7 @@ Differences from USB:
 |---|---|---|
 | Message pacing | As fast as replies come | At least 15 ms apart (an unpaced burst of 61 CCs froze the pedal until a power cycle) |
 | Slider drags | Every CC sent | A CC that only replaces the value of the CC queued just before it overwrites it, so no backlog builds |
-| Reply time | Fast (the whole sync is under a second) | About 95 ms (40–240 ms); the startup sync takes about 19 s |
+| Reply time | Fast (the whole sync is under a second) | About 95 ms (40–240 ms); the startup sync takes about 19 s (about 10 s through BlueZ's MIDI port) |
 | NAM / IR import | Under a second per upload | About 10 s per upload (each of the ~62 chunks waits for its ack); the official app doesn't offer imports over Bluetooth |
 
 - **macOS** asks for Bluetooth permission the first time. An app bundle needs `NSBluetoothAlwaysUsageDescription` in its `Info.plist`, or macOS kills it.
@@ -246,10 +247,14 @@ The engine reports problems as `Update::Info` messages:
 | "Could not connect: …" | The port is gone or busy (on Windows, another program has it open) |
 | "No MIDI output to the pedal: listening only" | Connected, but no output port opened |
 | "Not sent: listen-only mode, or no MIDI output to the pedal" | A send was refused |
-| "No reply from pedal to …" | A SysEx request timed out; the queue moved on |
+| "No reply from pedal to … …, asking again" | A read timed out and is sent once more (not an error: over Bluetooth a reply gets lost now and then) |
+| "No reply from pedal to …" | A SysEx request got no reply, even after asking again; the queue moved on |
+| "Send failed: …" | The OS MIDI port or the Bluetooth link refused a send |
 | "Pedal unplugged" | The port disappeared |
 | "Bluetooth is unavailable: …" | Bluetooth is off, refused or missing; USB still works |
-| "Bluetooth connection lost" | The BLE link dropped |
+| "Bluetooth connection lost" (with the reason, when known) | The BLE link dropped |
+| "BlueZ's MIDI plugin has claimed the pedal …" | Linux: BlueZ refuses the writes and the plugin's own port wasn't found; start `bluetoothd` with `--noplugin=midi` |
+| "Could not read …" | A replay log couldn't be opened |
 
 On Linux, check that the system sees the pedal at all:
 

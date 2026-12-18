@@ -39,13 +39,13 @@ header:  [0] 0   [1] slot   [2] sub-command   [3] 0   [4..8] byte offset (u32 LE
 | 2 | Sub-command | See [user AMP sub-commands](#sub-commands); 0 for IR data |
 | 3 | 0 | |
 | 4–7 | Byte offset | `u32` little-endian |
-| 8–11 | Total length | `u32` little-endian: 8192 for model data, 128 for an AMP slot-info record, 0 for header-only requests |
+| 8–11 | Total length | `u32` little-endian: 8192 for model data and data reads, 128 for an AMP slot-info record, 0 for read-info and delete requests |
 
 - **Data chunks** carry **136 bytes = 34 `f32`** (little-endian); the last one is shorter.
 - **Offsets** are plain byte offsets: 0, 136, 272 … 8160.
 - **Every upload so far** is exactly 2048 `f32` = 8192 bytes, in 61 chunks (60 × 136 + 32 bytes). Frames are 178
   bytes, the last 59.
-- **Header-only frames** use the same header: the slot-info record (total 128), read-info and delete requests.
+- **Header-only frames** (read-info, delete and data-read requests) use the same header.
 - **Transfer time:** about 100 ms over USB. The long wait in the official app is the conversion. Over Bluetooth each of
   the ~62 chunks waits for its ack: NAM 10.5 s, IR 12.4 s.
 - **Check before sending:** slot 0–9, exactly 2048 values, all finite (`upload::check`).
@@ -197,7 +197,7 @@ Both uploads are 2048 little-endian `f32`s, stored **time-reversed**. The pedal 
 - `[1024..2047]` is tiny, with energy rising toward the end: it looked like a time-reversed impulse response.
 - The static analysis shows `imagelib` callbacks deliver `(float* g1, float* g2, float* factor)`, which suggested
   filter(s) + static nonlinearity (Wiener/Hammerstein style): g1, g2 = two 1024-float arrays, factor = a scalar in the
-  slot-info record (sub 3). The [converter](#official-nam-converter) confirmed it.
+  slot-info record (sub 3). The [converter](/nam/#under-the-hood) confirmed it.
 :::
 
 ### User IR data
@@ -221,7 +221,7 @@ Both uploads are 2048 little-endian `f32`s, stored **time-reversed**. The pedal 
 Captured uploads you can check a converter against, byte for byte.
 
 ::: details Test vectors
-Not in git (see `.gitignore`); regenerate them from the logs with
+Not in git (open-stomp-manager's `.gitignore` excludes `captures/files/`); regenerate them from the logs with
 [`tools/decode/nam_extract.py`](https://github.com/JackMechem/open-stomp-manager/blob/main/tools/decode/nam_extract.py)
 (open-stomp-manager repo):
 
@@ -234,11 +234,14 @@ python3 tools/decode/nam_extract.py captures/logs/01-main-session.log "<marker t
 | `FNDR BFSR VB Edge WRM2 CAB FREE.nam` | `NAM import 'FNDR` | `captures/files/FNDR.device_floats.bin` |
 | `Jcm800.nam` (from "Marshall Jcm800 + V30 1960.zip") | `deleted USER AMP NAM` (the next import after it) | `captures/files/Jcm800.device_floats.bin` |
 | "percussive verb 1" WAV (IR) | `imported Jcm800` | `captures/files/ir/IR01.device_floats.bin` (gain 12.5344, reproduced to −138 dB) |
+
+The command line extracts NAM data only. For the IR, call `chunks_after(log, marker, cmd=0x10, data_sub=0)` from
+Python.
 :::
 
 ## Conversions
 
 How the floats above are computed from a `.nam` file or a WAV, by the official app and by open-stomp, is in the
-[NAM & IR section](/nam/): the [official NAM conversion](/nam/#the-official-nam-conversion), the
-[official IR conversion](/nam/#the-official-ir-conversion) and [open-stomp's own](/nam/#open-stomp-s-nam-conversion).
+[NAM & IR section](/nam/): the official NAM and IR conversions under [Under the hood](/nam/#under-the-hood), and
+[open-stomp's own](/nam/#how-open-stomp-converts).
 The API is in [Converting NAM models and IRs](/library/nam).
