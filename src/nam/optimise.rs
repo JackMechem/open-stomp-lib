@@ -221,9 +221,19 @@ impl Conv {
     }
 }
 
+/// Threads worth starting. Where the system can't say (WebAssembly in a browser), the environment variable
+/// `OPEN_STOMP_THREADS` does.
+fn threads() -> usize {
+    std::thread::available_parallelism()
+        .map(|t| t.get())
+        .ok()
+        .or_else(|| std::env::var("OPEN_STOMP_THREADS").ok()?.parse().ok())
+        .unwrap_or(1)
+}
+
 /// `f` on contiguous ranges covering `0..n`, one per thread, results in order.
 fn par_chunks<T: Send>(n: usize, f: impl Fn(std::ops::Range<usize>) -> T + Sync) -> Vec<T> {
-    let threads = std::thread::available_parallelism().map_or(1, |t| t.get()).clamp(1, 16).min(n.max(1));
+    let threads = threads().clamp(1, 16).min(n.max(1));
     let per = n.div_ceil(threads);
     if threads == 1 {
         return vec![f(0..n)];
@@ -240,7 +250,7 @@ fn par_chunks<T: Send>(n: usize, f: impl Fn(std::ops::Range<usize>) -> T + Sync)
 fn par_map<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
     use std::sync::atomic::{AtomicUsize, Ordering};
     let next = AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism().map_or(1, |t| t.get()).clamp(1, 16).min(n.max(1));
+    let threads = threads().clamp(1, 16).min(n.max(1));
     let mut done: Vec<(usize, T)> = std::thread::scope(|s| {
         let (f, next) = (&f, &next);
         let handles: Vec<_> = (0..threads)
